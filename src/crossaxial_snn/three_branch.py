@@ -194,14 +194,17 @@ def temporal_bin_index(time_steps: int, n_bins: int) -> list[int]:
 class ThreeBranchTrainOutput:
     """Training forward. No full-resolution spike or membrane stacks.
 
-    ``branch_bins`` matches :class:`ThreeBranchOutput`. ``spike_counts`` is
-    ``(B, 3)`` in plane order XY, YZ, XZ, detached from the autograd graph.
+        ``branch_bins`` matches :class:`ThreeBranchOutput`. ``spike_counts``
+        and ``active_counts`` are ``(B, 3)`` in plane order XY, YZ, XZ.
+        Both counts are detached from the autograd graph. ``active_counts``
+        is the number of units that spiked at least once.
     """
 
     logits: torch.Tensor
     features: torch.Tensor
     branch_bins: torch.Tensor
     spike_counts: torch.Tensor
+    active_counts: torch.Tensor
 
 
 @dataclass
@@ -266,12 +269,15 @@ class PlaneConvLIF(nn.Module):
             mem_steps.append(mem)
         return torch.stack(spike_steps, dim=1), torch.stack(mem_steps, dim=1)
 
-    def forward_bins(self, frames: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+    def forward_bins(
+        self, frames: torch.Tensor
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Pool and bin spikes inside the timestep loop.
 
-        Returns ``(B, n_bins, C, Ph, Pw)`` and a detached per-batch spike
-        count of shape ``(B,)``. The membrane starts at zero and is not
-        detached between timesteps. Bin sums are out-of-place.
+        Returns bin sums ``(B, n_bins, C, Ph, Pw)``, a detached spike count
+        ``(B,)``, and a detached active-unit count ``(B,)``. The membrane
+        starts at zero and is not detached between timesteps. Bin sums are
+        out-of-place. The active-unit count is a detached running OR.
         """
         if frames.ndim != 5:
             raise ValueError(
@@ -287,6 +293,7 @@ class PlaneConvLIF(nn.Module):
         bin_of = temporal_bin_index(time_steps, cfg.n_temporal_bins)
         grouped: list[list[torch.Tensor]] = [[] for _ in range(cfg.n_temporal_bins)]
         spike_count = torch.zeros(frames.shape[0], device=frames.device, dtype=torch.float32)
+        active: Optional[torch.Tensor] = None
         mem: Optional[torch.Tensor] = None
         for t in range(time_steps):
             current = self.conv(frames[:, t])
@@ -300,6 +307,11 @@ class PlaneConvLIF(nn.Module):
                 )
             grouped[bin_of[t]].append(spike_sum_pool(spk, pool_h, pool_w))
             spike_count = spike_count + spk.detach().sum(dim=(1, 2, 3))
+            fired = spk.detach() > 0
+            if active is None:
+                active = fired.clone()
+            else:
+                active.logical_or_(fired)
         bins: list[torch.Tensor] = []
         template = next(group[0] for group in grouped if group)
         for group in grouped:
@@ -307,7 +319,11 @@ class PlaneConvLIF(nn.Module):
                 bins.append(torch.stack(group, dim=0).sum(dim=0))
             else:
                 bins.append(template.new_zeros(template.shape))
-        return torch.stack(bins, dim=1), spike_count
+        if active is None:
+            active_count = torch.zeros(frames.shape[0], device=frames.device, dtype=torch.float32)
+        else:
+            active_count = active.sum(dim=(1, 2, 3)).to(dtype=torch.float32)
+        return torch.stack(bins, dim=1), spike_count, active_count
 
     def spatial_out_size(self, height: int, width: int) -> Tuple[int, int]:
         cfg = self.config
@@ -394,10 +410,12 @@ class CrossAxialThreeBranch(nn.Module):
             )
         plane_bins = []
         plane_counts = []
+        plane_active = []
         for branch, frames in ((self.xy, xy), (self.yz, yz), (self.xz, xz)):
-            bins, count = branch.forward_bins(frames)
+            bins, count, active = branch.forward_bins(frames)
             plane_bins.append(bins)
             plane_counts.append(count)
+            plane_active.append(active)
         branch_bins = torch.stack(plane_bins, dim=1)
         features = branch_bins.flatten(start_dim=1)
         logits = self.readout(features)
@@ -406,4 +424,5 @@ class CrossAxialThreeBranch(nn.Module):
             features=features,
             branch_bins=branch_bins,
             spike_counts=torch.stack(plane_counts, dim=1),
+            active_counts=torch.stack(plane_active, dim=1),
         )

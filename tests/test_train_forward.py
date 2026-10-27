@@ -76,6 +76,9 @@ def test_bins_match_exactly_for_t8_and_unequal_t10() -> None:
         reference_counts = reference.spikes.sum(dim=(2, 3, 4, 5))
         assert torch.equal(trained.spike_counts, reference_counts)
         assert trained.spike_counts.requires_grad is False
+        reference_active = (reference.spikes > 0).any(dim=2).flatten(start_dim=2).sum(dim=-1)
+        assert torch.equal(trained.active_counts, reference_active.to(trained.active_counts.dtype))
+        assert trained.active_counts.requires_grad is False
 
 
 def test_diagnostic_scale_4_produces_spikes_and_matching_gradients() -> None:

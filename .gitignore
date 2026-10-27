@@ -1,0 +1,55 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches / build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.DS_Store
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Model weights / large dumps
+*.pt
+*.pth
+*.ckpt
+*.h5
+*.hdf5
+*.npz
+*.npz.gz
+*.npz.bz2
+*.npz.xz
+*.zip
+*.parquet
+
+# Data (keep directory placeholders)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Experiment outputs (keep directory placeholders)
+outputs/figures/*
+outputs/events/*
+outputs/checkpoints/*
+outputs/results/*
+!outputs/figures/.gitkeep
+!outputs/events/.gitkeep
+!outputs/checkpoints/.gitkeep
+!outputs/results/.gitkeep
+
+# Generic: never ignore tracked placeholders
+!**/.gitkeep

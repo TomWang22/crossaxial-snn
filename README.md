@@ -1,8 +1,11 @@
 # Cross-Axial Trajectory Encoding of Accelerometer Signals for Spiking Neural Networks (CS691WM)
 
-Cross-axial trajectory **encoder**, **event→frame adapter**, and an **XY-only
-Conv2d+LIF smoke branch** (diagnostic) are implemented. Full 3-branch SNN,
-training, and dataset loaders are **not** implemented yet.
+Cross-axial trajectory **encoder**, **event→frame adapter**, an **XY-only
+Conv2d+LIF smoke branch**, a **synthetic three-branch forward pass**, a
+**two-class synthetic learning loop**, a **short encoder-pipeline check
+on synthetic accelerometer readings**, and a **spiking-activity diagnostic**
+are implemented. Dataset loaders and activity-recognition results are
+**not** implemented.
 
 ## Layout
 
@@ -11,9 +14,17 @@ training, and dataset loaders are **not** implemented yet.
 | Encoder | `src/crossaxial_snn/encoder.py` |
 | Event → occupancy frames | `src/crossaxial_snn/events_to_frames.py` |
 | XY Conv2d + LIF smoke | `src/crossaxial_snn/conv_lif_branch.py` |
+| Three-branch synthetic forward pass | `src/crossaxial_snn/three_branch.py` |
+| Synthetic two-class learning loop | `src/crossaxial_snn/synthetic_learning.py` |
+| Encoder-pipeline synthetic check | `src/crossaxial_snn/encoder_pipeline.py` |
+| Spiking-activity diagnostic | `src/crossaxial_snn/spike_activity.py` |
 | Datasets | `data/raw/`, `data/processed/` (loaders later) |
 | Encoder demo notebook | `notebooks/encoder_demo.ipynb` |
 | Conv+LIF smoke notebook | `notebooks/conv_lif_smoke_demo.ipynb` |
+| Three-branch synthetic notebook | `notebooks/three_branch_synthetic_demo.ipynb` |
+| Synthetic learning notebook | `notebooks/synthetic_learning_demo.ipynb` |
+| Encoder-pipeline notebook | `notebooks/encoder_pipeline_demo.ipynb` |
+| Spiking-activity notebook | `notebooks/spike_activity_demo.ipynb` |
 | Experiment outputs | `outputs/figures/`, `outputs/events/`, `outputs/checkpoints/`, `outputs/results/` |
 | Design docs / notes | `docs/` |
 | Report draft | `report/` |

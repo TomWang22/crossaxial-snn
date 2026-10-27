@@ -226,11 +226,17 @@ fixed β as learned temporal dynamics.
 
 Two **synthetic training loops** exist after that prototype. They run
 cross-entropy and Adam on hand-designed labels: a 16×16 frame task, and a
-short 224 encoder path. Those loops are software checks. **Real-data
-training is not implemented**: there is no dataset loader, no recording
-window, and no subject-disjoint evaluation. Still open: which dataset,
-windowing, LOSOCV, whether cross-entropy remains the research loss, and
-which spatial-pool / β parameterization to keep.
+short 224 encoder path. Those loops are software checks.
+
+A **UCI HAR dataset-240 loader** now reads the donors' released 128-sample
+total-acceleration windows in g, with activity labels and subject ids.
+Donor `train/` and `test/` are stored as source partitions. They are not
+our evaluation folds. **Real-data training is not implemented.** The
+one-split pilot in `docs/uci_har_pilot.md` is specified and has not been
+run: no optimizer step, no spike calibration, no delta-event baseline, and
+no LOSOCV. Still open: whether a measured `T=128` backward pass fits in
+memory, whether cross-entropy remains the research loss, and which
+spatial-pool / β parameterization to keep.
 
 ## XY Conv2d + LIF smoke branch (diagnostic)
 
@@ -630,7 +636,46 @@ plane spike.
 - The scale is a current multiplier in the harness. It does not retune θ,
   and it is not evidence that a larger gain would help on a dataset.
 - Early versus late is still separable by the event-time histogram.
-- No dataset, no LOSOCV, and no accuracy claim.
+- No LOSOCV, and no accuracy claim. The UCI HAR loader below does not
+  change this silence result, and it does not select scale 4.
+
+## UCI HAR loader and first-pilot readiness
+
+Module: `src/crossaxial_snn/uci_har.py`. Pilot rules:
+`src/crossaxial_snn/uci_har_pilot.py` and `docs/uci_har_pilot.md`.
+
+Approved candidate: UCI HAR dataset 240, the released 128-sample inertial
+windows. The names file documents `total_acc_x/y/z` in g. The loader reads
+those files, `y_*.txt`, `subject_*.txt`, and `activity_labels.txt`. It does
+not read `body_acc` or the normalized 561-feature vectors. WISDM v1.1
+remains the fallback and has no loader.
+
+The pilot holds out subject 30 and uses subject 1 for validation. Windows
+are grouped by subject id, so a person who appears in both donor directories
+stays in one role. The first real-data measurement is event counts from the
+frozen encoder, then spike counts from the frozen network. Default
+initialization is the silent condition in the tables above. Scale 4 remains
+a diagnostic condition. Calibration, if it happens later, uses training
+subjects only.
+
+The loader was run on the official zip extracted outside this repository:
+10,299 finite windows, subjects 1–30, labels 1–6, total acceleration from
+−1.640 g to 2.198 g. The archive is not in Git.
+
+A feasibility probe then encoded six windows from subjects 2–7 only.
+Subjects 1 and 30 stayed sealed. At input scale 1 the seeded network emitted
+0–5 spikes per window, on a single plane. Scale 4 was a diagnostic on those
+same windows and was not selected. One backward on subject 2’s walking
+window, batch size 1 and `T=128`, took 3.39 s forward and 5.49 s backward.
+Process peak RSS was 423,301,120 bytes. Counted forward tensors remain
+154,140,672 bytes. Parameters were not updated. The numbers are in
+`docs/uci_har_pilot.md`.
+
+A separate training forward now pools inside the timestep loop and does
+not return the full spike and membrane stacks. On the same subject-2
+window it matched the diagnostic bins, logits, and gradients exactly.
+Fresh-process timing and RSS are in `docs/training_forward_design.md`.
+That path is available for a later pilot. It is not a trained model.
 
 ## Scaffold
 

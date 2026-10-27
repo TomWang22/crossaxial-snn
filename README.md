@@ -4,8 +4,10 @@ Cross-axial trajectory **encoder**, **event→frame adapter**, an **XY-only
 Conv2d+LIF smoke branch**, a **synthetic three-branch forward pass**, a
 **two-class synthetic learning loop**, a **short encoder-pipeline check
 on synthetic accelerometer readings**, and a **spiking-activity diagnostic**
-are implemented. Dataset loaders and activity-recognition results are
-**not** implemented.
+are implemented. A **UCI HAR dataset-240 loader** reads the released
+128-sample total-acceleration windows. It does not train, and
+activity-recognition results are **not** implemented. The one-split pilot
+in `docs/uci_har_pilot.md` has not been run.
 
 ## Layout
 
@@ -18,7 +20,9 @@ are implemented. Dataset loaders and activity-recognition results are
 | Synthetic two-class learning loop | `src/crossaxial_snn/synthetic_learning.py` |
 | Encoder-pipeline synthetic check | `src/crossaxial_snn/encoder_pipeline.py` |
 | Spiking-activity diagnostic | `src/crossaxial_snn/spike_activity.py` |
-| Datasets | `data/raw/`, `data/processed/` (loaders later) |
+| UCI HAR total-acceleration loader | `src/crossaxial_snn/uci_har.py` |
+| UCI HAR one-split pilot rules | `src/crossaxial_snn/uci_har_pilot.py`, `docs/uci_har_pilot.md` |
+| Datasets | `data/raw/`, `data/processed/` (archives stay out of Git) |
 | Encoder demo notebook | `notebooks/encoder_demo.ipynb` |
 | Conv+LIF smoke notebook | `notebooks/conv_lif_smoke_demo.ipynb` |
 | Three-branch synthetic notebook | `notebooks/three_branch_synthetic_demo.ipynb` |

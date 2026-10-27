@@ -175,6 +175,35 @@ class ThreeBranchConfig:
             raise ValueError("kernel, stride, and padding are out of range")
 
 
+def temporal_bin_index(time_steps: int, n_bins: int) -> list[int]:
+    """Bin id of each timestep, using the same edges as ``temporal_spike_bins``."""
+    if time_steps < 1 or n_bins < 1:
+        raise ValueError(f"time_steps and n_bins must be >= 1; got {time_steps}, {n_bins}")
+    index = [-1] * time_steps
+    for bin_id in range(n_bins):
+        start = (bin_id * time_steps) // n_bins
+        end = ((bin_id + 1) * time_steps) // n_bins
+        for t in range(start, end):
+            index[t] = bin_id
+    if any(bin_id < 0 for bin_id in index):
+        raise ValueError("temporal bins do not cover every timestep")
+    return index
+
+
+@dataclass
+class ThreeBranchTrainOutput:
+    """Training forward. No full-resolution spike or membrane stacks.
+
+    ``branch_bins`` matches :class:`ThreeBranchOutput`. ``spike_counts`` is
+    ``(B, 3)`` in plane order XY, YZ, XZ, detached from the autograd graph.
+    """
+
+    logits: torch.Tensor
+    features: torch.Tensor
+    branch_bins: torch.Tensor
+    spike_counts: torch.Tensor
+
+
 @dataclass
 class ThreeBranchOutput:
     """Tensors from one window forward.
@@ -236,6 +265,49 @@ class PlaneConvLIF(nn.Module):
             spike_steps.append(spk)
             mem_steps.append(mem)
         return torch.stack(spike_steps, dim=1), torch.stack(mem_steps, dim=1)
+
+    def forward_bins(self, frames: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+        """Pool and bin spikes inside the timestep loop.
+
+        Returns ``(B, n_bins, C, Ph, Pw)`` and a detached per-batch spike
+        count of shape ``(B,)``. The membrane starts at zero and is not
+        detached between timesteps. Bin sums are out-of-place.
+        """
+        if frames.ndim != 5:
+            raise ValueError(
+                f"frames must be (B, T, C, H, W); got {tuple(frames.shape)}"
+            )
+        if frames.size(2) != self.config.in_channels:
+            raise ValueError(
+                f"expected in_channels={self.config.in_channels}, got {frames.size(2)}"
+            )
+        cfg = self.config
+        pool_h, pool_w = cfg.spatial_pool
+        time_steps = frames.size(1)
+        bin_of = temporal_bin_index(time_steps, cfg.n_temporal_bins)
+        grouped: list[list[torch.Tensor]] = [[] for _ in range(cfg.n_temporal_bins)]
+        spike_count = torch.zeros(frames.shape[0], device=frames.device, dtype=torch.float32)
+        mem: Optional[torch.Tensor] = None
+        for t in range(time_steps):
+            current = self.conv(frames[:, t])
+            if mem is None:
+                mem = torch.zeros_like(current)
+            spk, mem = self.lif(current, mem)
+            height, width = spk.shape[-2:]
+            if pool_h > height or pool_w > width:
+                raise ValueError(
+                    f"spatial_pool {(pool_h, pool_w)} exceeds conv map {(height, width)}"
+                )
+            grouped[bin_of[t]].append(spike_sum_pool(spk, pool_h, pool_w))
+            spike_count = spike_count + spk.detach().sum(dim=(1, 2, 3))
+        bins: list[torch.Tensor] = []
+        template = next(group[0] for group in grouped if group)
+        for group in grouped:
+            if group:
+                bins.append(torch.stack(group, dim=0).sum(dim=0))
+            else:
+                bins.append(template.new_zeros(template.shape))
+        return torch.stack(bins, dim=1), spike_count
 
     def spatial_out_size(self, height: int, width: int) -> Tuple[int, int]:
         cfg = self.config
@@ -306,4 +378,32 @@ class CrossAxialThreeBranch(nn.Module):
             branch_bins=branch_bins,
             spikes=spikes_out,
             mem=mem_out,
+        )
+
+    def forward_train(
+        self,
+        xy: torch.Tensor,
+        yz: torch.Tensor,
+        xz: torch.Tensor,
+    ) -> ThreeBranchTrainOutput:
+        """Same bins and logits as ``forward``, without returned trace stacks."""
+        if xy.shape != yz.shape or xy.shape != xz.shape:
+            raise ValueError(
+                "XY, YZ, and XZ frames must share a shape; "
+                f"got {tuple(xy.shape)}, {tuple(yz.shape)}, {tuple(xz.shape)}"
+            )
+        plane_bins = []
+        plane_counts = []
+        for branch, frames in ((self.xy, xy), (self.yz, yz), (self.xz, xz)):
+            bins, count = branch.forward_bins(frames)
+            plane_bins.append(bins)
+            plane_counts.append(count)
+        branch_bins = torch.stack(plane_bins, dim=1)
+        features = branch_bins.flatten(start_dim=1)
+        logits = self.readout(features)
+        return ThreeBranchTrainOutput(
+            logits=logits,
+            features=features,
+            branch_bins=branch_bins,
+            spike_counts=torch.stack(plane_counts, dim=1),
         )

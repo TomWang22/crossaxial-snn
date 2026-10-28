@@ -1,9 +1,10 @@
 # First activity-recognition experiment
 
-Status: protocol corrected, not run. Split and window selection are
-specified. Calibration, the representative fit, validation, the delta
-baseline, and LOSOCV have not been executed. Subject 30 stays sealed.
-Subject 1 is not encoded until both methods are frozen.
+Status: calibration completed. The frozen trajectory setting is occupancy
+gain 4. The frozen delta setting is occupancy gain 4 and threshold 0.05 g.
+Split and window selection stay as specified below. The representative fit,
+subject-1 validation, and LOSOCV have not been executed. Subject 30 stays
+sealed. Subject 1 is not encoded until both representative models are frozen.
 
 The scientific authority is the 5 Oct 2026 proposal: a convolutional SNN on
 cross-axial trajectory events, compared with a simpler spike encoding on

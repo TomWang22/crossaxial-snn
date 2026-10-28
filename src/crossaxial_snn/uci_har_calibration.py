@@ -445,11 +445,19 @@ def _release_hidden_state(model: nn.Module) -> None:
     """Drop membrane tensors left on a module after a window has finished.
 
     This runs only after ``backward`` and ``optimizer.step``, or after a
-    scored window. It does not run inside the timestep loop.
+    scored window. It does not run inside the timestep loop, so the active
+    recurrence and its gradient are left intact until that window is done.
+    snnTorch stores the latest membrane on ``Leaky.mem`` even when the
+    caller passed a fresh tensor, including after ``no_grad`` scoring where
+    the buffer has no gradient. That stored tensor is replaced with a new
+    zero that does not keep the finished graph.
     """
     for module in model.modules():
+        mem = getattr(module, "mem", None)
+        if torch.is_tensor(mem):
+            module.mem = torch.zeros(mem.shape, dtype=mem.dtype, device=mem.device)
         for name, buffer in list(module.named_buffers(recurse=False)):
-            if buffer.grad_fn is None and not buffer.requires_grad:
+            if name == "mem" or (buffer.grad_fn is None and not buffer.requires_grad):
                 continue
             setattr(
                 module,

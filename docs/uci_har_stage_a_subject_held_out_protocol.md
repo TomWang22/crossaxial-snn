@@ -233,6 +233,23 @@ artifact is neither restarted nor skipped. Continuation stops and names
 that fold so a person can record an `incomplete` entry with a hash of the
 surviving files. Silent deletion of those files is not a continuation.
 
+The runner keeps one campaign lock, `outputs/results/stage_a/campaign.lock`.
+The process that creates it holds an exclusive flock on that file until the
+process exits. `reviewed_campaign_continuation` does not remove the lock
+while the flock is held. A PID written in the file is not ownership: a PID
+can be stale or reused after the worker has exited, and a live worker can
+still hold the flock after the recorded PID no longer matches. A crash
+releases the flock and leaves the lock file. Each fold also keeps its
+`claim.lock` and its append-only journal. A crash after the campaign lock
+is created and before `claim.json` is written is an interrupted attempt.
+That fold is not restarted automatically. Review can remove only the
+campaign lock. It leaves per-fold claims, `claim.json`, and journal lines
+in place, including a journaled optimizer step that is ahead of the
+manifest. It does not change a fold status or replay steps. Remaining
+not-started folds, and only those with no claim file, can be started by a
+later process after that review. Subject 1 and subject 30 stay rejected
+on that path.
+
 ## Artifact paths
 
 Each outer fold and each method has its own ignored path under
@@ -332,39 +349,31 @@ any dataset access. It does not call an encoder, a loader, a trainer, a
 checkpoint writer, or a scorer. The completed role defaults stay in the
 recognition and representative modules.
 
-## Execution runner, not started
+## Execution runner, implemented and not executed
 
-Leave the completed entry points on their current defaults. The runner
-must not call `plan_calibration`, `plan_representative_fit`,
-`freeze_representative_pair`, or `score_validation` for a stage-A fold.
-Those functions are how the finished validation stays reproducible.
-Editing their defaults would also be how a fold could silently inherit
-gain 4 or open subject 1.
+`src/crossaxial_snn/uci_har_stage_a_run.py` is the stage-A execution
+runner. Synthetic tests cover its claims, journals, and continuation.
+No real UCI HAR fold has been run, and this document does not authorize
+one. The 28-fold campaign has not been started.
 
-The remaining runner work is:
+The completed entry points keep their current defaults. The runner does
+not call `plan_calibration`, `plan_representative_fit`,
+`freeze_representative_pair`, or `score_validation`. Those functions are
+how the finished validation stays reproducible. The runner selects
+windows from the fold plan, validates that fold's own five calibration
+subjects, and fits at most 264 steps per method from the candidate that
+fold selects. It does not read `FROZEN_TRAJECTORY_GAIN` or
+`FROZEN_DELTA_THRESHOLD_G`. Outer scoring copies subject `h` only after
+both fold checkpoints are frozen and takes zero optimizer steps. The
+20-minute score clock covers both methods. Writes stay on the ignored
+per-fold paths. Subject 1 and subject 30 are rejected before encoding,
+including after reviewed continuation.
 
-- A fold-local permitted set for window selection. The completed role
-  map stays intact.
-- An inner-fold validator for the fold's own five ids. It does not
-  replace the validator that still requires subjects 25–29 for the
-  completed calibration.
-- A representative-fit execution path whose subject list and 264-step
-  cap come from the fold plan. The selected gain and threshold come from
-  that fold's eligible candidate after selection. They are not read from
-  `FROZEN_TRAJECTORY_GAIN` or `FROZEN_DELTA_THRESHOLD_G`.
-- A score path that copies every released window of subject `h` and
-  raises if a copied window belongs to subject 1 or subject 30. It runs
-  only after both fold checkpoints have been written and hashed. Zero
-  optimizer steps. The 20-minute clock covers both methods together.
-- Writes only to the ignored per-fold paths named by the planner.
-
-The pure planner is covered by synthetic tests that never read UCI HAR
-acceleration. Runner tests, including real window selection, a scripted
-score, and a missing-class stop during training, belong with the runner
-and are not part of this implementation.
-
-No runner is part of this draft. No real calibration, fit, validation, or
-held-out score is authorized by writing this file.
+Recovery is the campaign flock plus the per-fold `claim.lock` files and
+the append-only journal, as specified under interruption and
+continuation. A live worker blocks release of `campaign.lock`. A
+terminated worker can be reviewed. An orphaned campaign lock without
+`claim.json` is an interrupted attempt and is not an automatic restart.
 
 ## Remaining scientific risks
 

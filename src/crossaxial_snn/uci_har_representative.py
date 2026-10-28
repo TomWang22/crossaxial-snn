@@ -320,6 +320,7 @@ def score_validation(
                     **counts,
                     "row_index": window.row_index,
                     "activity_id": window.activity_id,
+                    "predicted_activity_id": predicted,
                     "snn_spike_count": spikes,
                 }
             )

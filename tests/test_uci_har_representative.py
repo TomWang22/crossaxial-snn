@@ -698,6 +698,62 @@ def test_validation_scores_subject_1_only_after_both_models_are_frozen(
     assert all(not np.all(array == 8.0) for array in encoded)
 
 
+def test_row_predictions_are_recorded_and_rebuild_the_confusion_matrix(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    plan, trajectory, delta = _fit_both(tmp_path, monkeypatch)
+    frozen = freeze_representative_pair(
+        {key: value for key, value in trajectory.items() if key not in {"seen_settings", "models"}},
+        {key: value for key, value in delta.items() if key not in {"seen_settings", "models"}},
+    )
+    rows: list[np.ndarray] = []
+    subjects: list[int] = []
+    activities: list[int] = []
+    for activity in range(1, 7):
+        _add(rows, subjects, activities, 30, activity, 8.0)
+    labels = [1, 1, 2, 3, 4, 5]
+    for index, activity in enumerate(labels):
+        signal = np.zeros((4, 3), dtype=np.float64)
+        signal[0, 0] = float(index)
+        rows.append(signal)
+        subjects.append(1)
+        activities.append(activity)
+    dataset = _dataset(rows, subjects, activities)
+    scripted = {"trajectory": [1, 2, 2, 3, 4, 4], "delta": [1, 1, 2, 3, 4, 5]}
+    order = {"n": 0}
+
+    def score_factory() -> _Scripted:
+        method = ("trajectory", "delta")[order["n"]]
+        order["n"] += 1
+        return _Scripted(scripted[method])
+
+    monkeypatch.setattr(
+        "crossaxial_snn.uci_har_representative.run_representative_fit",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("validation started a fit")),
+    )
+    result = score_validation(
+        dataset,
+        frozen,
+        model_factory=score_factory,
+        started=0.0,
+        clock=lambda: 0.0,
+        rss_bytes=lambda: 0,
+    )
+    assert result["row_indices"] == list(range(6, 12))
+    for method, expected in scripted.items():
+        windows = result[method]["event_windows"]
+        assert [window["row_index"] for window in windows] == result["row_indices"]
+        assert [window["activity_id"] for window in windows] == labels
+        assert [window["predicted_activity_id"] for window in windows] == expected
+        rebuilt = [[0 for _column in range(6)] for _row in range(6)]
+        for window in windows:
+            rebuilt[window["activity_id"] - 1][window["predicted_activity_id"] - 1] += 1
+        assert rebuilt == result[method]["confusion_matrix"]["counts"]
+        correct = sum(row[index] for index, row in enumerate(rebuilt))
+        assert result[method]["accuracy"] == pytest.approx(correct / len(windows))
+
+
 def test_provenance_json_omits_weights_and_a_missing_root_does_not_download(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

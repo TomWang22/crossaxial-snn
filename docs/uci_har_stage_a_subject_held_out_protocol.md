@@ -411,3 +411,80 @@ terminated worker can be reviewed. An orphaned campaign lock without
   of adding a fold-local planner, could open subject 1 or subject 30 or
   reuse gain 4. That is an engineering risk to the seal, not a scientific
   option.
+
+## Proposed batch supervisor amendment (not authorized)
+
+This section is a proposal for review. It does not authorize subjects 7,
+8, or 9, and it does not authorize the remaining campaign. The current
+`campaign.lock` stays in place until a later review runs the existing
+`reviewed_campaign_continuation` procedure.
+
+`src/crossaxial_snn/uci_har_stage_a_supervisor.py` is a separate
+orchestration layer. It does not change the model, encoders, optimizer,
+candidate lists, training schedule, or the execution runner. It does not
+delete `campaign.lock` itself. A lock file left by a stopped worker is
+released only by `reviewed_campaign_continuation`. A live flock still
+refuses that call. A PID in the lock file is still not ownership.
+Holding the flock inside the current process is not a supervisor
+session and does not skip the review. Each accepted continuation is
+appended to `supervisor_journal.jsonl` with `automatic_restart: false`
+and an empty `restarted_folds` list. Per-fold `claim.lock` files,
+`claim.json`, and journals stay in place.
+
+A batch starts only from a durable authorization file whose hash matches
+its body and whose `approved` field is true. The supervisor reads Git
+HEAD and `git status --porcelain` itself. The file must name the same
+commit and the same working tree, the same first and last subjects, the
+same maximum number of new folds, protocol version
+`uci-har-stage-a-subject-held-out`, all 28 expected manifest statuses,
+and a mandatory saved-record audit. `permits_full_remainder` must be
+false. A caller-supplied commit string, a Boolean argument, and a file
+whose hash or working tree does not match the inspection are rejected.
+A live batch also requires a clean working tree at execution time.
+`write_approved_batch_authorization` can create that record later,
+without a change to the execution checks, by binding an explicit
+`BatchAuthorization` to the inspected HEAD of a clean tree. This
+proposal does not make that call.
+
+The initial proposed subjects 7–9 configuration, which is not permission
+to run, is `first_subject` 7, `last_subject` 9, `max_new_folds` 3,
+`stop_on_incomplete` true, `permit_resource_cap_continuation` false,
+`audit_required` true, and `permits_full_remainder` false.
+`proposed_subjects_7_to_9` stays `authorized: false`. Under that stop
+policy a terminal incomplete fold, a partial-score fold, or a failed
+audit stops the batch immediately. A resource-cap continuation is a
+different explicit record, not the proposed batch.
+
+If Markdown generation fails after a fold has already been scored, that
+fold stays at its saved terminal status. The supervisor records a halt
+and does not start the next fold or rerun the attempted one. A later
+reviewed continuation may start only a fold that is still not-started.
+
+Within one batch, the next fold starts only when the in-memory session
+token matches the durable session record, the previous saved-record
+audit passed, and this batch still holds the flock. An unrelated
+process does not have that token. Two supervisors cannot run the same
+campaign at once. Audit documents use a unique same-directory temporary
+file, an fsync, and an atomic replace. They must stay inside the
+approved output directory. The committed fold-2 through fold-6 audit
+reports are not overwritten.
+
+Before a fold starts, the manifest statuses must match the authorization.
+Any earlier not-started subject blocks the batch, so a later subject
+cannot be reached by skipping. Incomplete, partial-score, and attempted
+folds are not restarted. Folds run in ascending subject order, one at a
+time, through `run_outer_fold`. `run_campaign` is not used. After each
+terminal fold the supervisor recomputes the saved roster, candidate
+eligibility, the 1e-5 earlier-candidate tie, step counts, score rows,
+confusion, accuracy, macro-F1, raw events, neural spikes, checkpoint
+hashes, caps, and journal/manifest agreement. A mismatch, missing file,
+unexpected exception, symlink, or lock conflict stops the batch
+immediately. Earlier fold files are hashed and must be unchanged.
+Subjects 1 and 30 remain outside Stage A. Outer scoring still happens
+only inside the runner, after both representative checkpoints exist and
+match their hashes.
+
+This proposal does not grant a live batch. A later review can grant one
+only by writing a new authorization file against a clean tree at the
+then-current HEAD. That file still cannot widen itself to the remaining
+campaign, and this section does not create it.

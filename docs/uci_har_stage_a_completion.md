@@ -182,10 +182,10 @@ false, and all 28 `claim.lock` files are present. No completed fold
 has a resource-cap stop reason.
 
 Pytest before the subjects 28–29 documentation commit reported
-177 passed in 687.50s. After the synthetic encoder and figure-count
-checks, the focused tests passed and the full suite reported 183
-passed in 463.20s. Those new tests use synthetic signals and do not
-rescore a fold.
+177 passed in 687.50s. At the figure checkpoint, the focused geometry
+and figure-count tests passed (22 tests), and the full suite reported
+183 passed in 504.43s. Those tests use synthetic signals or saved
+records and do not rescore a fold.
 
 ## Manifest status and the lock
 

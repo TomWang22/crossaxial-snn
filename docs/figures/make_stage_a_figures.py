@@ -550,8 +550,8 @@ def figure_recall(series: dict[str, object]) -> None:
     fig, (ax, table_ax) = plt.subplots(
         2,
         1,
-        figsize=(9.6, 7.2),
-        gridspec_kw={"height_ratios": (2.4, 1.5)},
+        figsize=(10.4, 7.6),
+        gridspec_kw={"height_ratios": (2.2, 1.6)},
     )
     ax.bar(positions - 0.18, trajectory, width=0.36, color=TRAJECTORY_COLOR, label="Trajectory")
     ax.bar(positions + 0.18, delta, width=0.36, color=DELTA_COLOR, label="Delta")
@@ -560,15 +560,29 @@ def figure_recall(series: dict[str, object]) -> None:
     ax.set_ylabel("Equal-subject mean recall")
     ax.set_title("Figure 9. Class recall from the saved confusion matrices")
     ax.legend(frameon=False, loc="upper left")
-    lines = ["Activity                  Trajectory recall        Delta recall"]
-    for name in ACTIVITY_NAMES:
-        lines.append(
-            f"{name:<24} {repr(float(recall[name]['trajectory'])):<26} "
-            f"{repr(float(recall[name]['delta']))}"
-        )
+    cell_text = [
+        [
+            name,
+            repr(float(recall[name]["trajectory"])),
+            repr(float(recall[name]["delta"])),
+        ]
+        for name in ACTIVITY_NAMES
+    ]
     table_ax.axis("off")
     table_ax.set_title("Equal-subject means, unrounded", loc="left", fontsize=10)
-    table_ax.text(0.0, 0.95, "\n".join(lines), family="monospace", va="top", fontsize=8)
+    table = table_ax.table(
+        cellText=cell_text,
+        colLabels=("Activity", "Trajectory recall", "Delta recall"),
+        colWidths=(0.34, 0.33, 0.33),
+        loc="upper center",
+        cellLoc="left",
+    )
+    table.auto_set_font_size(False)
+    table.set_fontsize(8)
+    table.scale(1.0, 1.35)
+    for (_row_index, column_index), cell in table.get_celld().items():
+        if column_index > 0:
+            cell.get_text().set_horizontalalignment("right")
     _footer(
         fig,
         "Source: for each subject, recall is the confusion diagonal divided by that row's support, "

@@ -1,0 +1,50 @@
+{
+  "window": {
+    "source": "UCI HAR total acceleration, official loader order",
+    "dataset_root": "/tmp/uci-har-check/UCI HAR Dataset",
+    "subject_id": 2,
+    "row_index": 7431,
+    "activity_id": 1,
+    "activity_name": "WALKING",
+    "source_partition": "test",
+    "sample_rate_hz": 50,
+    "samples": 128,
+    "selection": "earliest loader-order WALKING window of subject 2",
+    "role": "encoder illustration; not a score"
+  },
+  "trajectory_raw_events": 1369,
+  "stage_a": {
+    "trajectory_accuracy": 0.48878559404047695,
+    "delta_accuracy": 0.3622990057189105,
+    "trajectory_macro_f1": 0.4484064075301526,
+    "delta_macro_f1": 0.24606455658851178,
+    "trajectory_events_per_window": 807.5335419403864,
+    "delta_events_per_window": 78.95289159964196
+  },
+  "mean_recall": {
+    "WALKING": {
+      "trajectory": 0.45380196371981996,
+      "delta": 0.4088579188839013
+    },
+    "WALKING_UPSTAIRS": {
+      "trajectory": 0.33367591324276163,
+      "delta": 0.07977531597481573
+    },
+    "WALKING_DOWNSTAIRS": {
+      "trajectory": 0.8560108379402999,
+      "delta": 0.7173202815162375
+    },
+    "SITTING": {
+      "trajectory": 0.11883909867989684,
+      "delta": 0.0013636363636363635
+    },
+    "STANDING": {
+      "trajectory": 0.5120940076420081,
+      "delta": 0.0012232351957176312
+    },
+    "LAYING": {
+      "trajectory": 0.7047261914172943,
+      "delta": 0.9771999779817827
+    }
+  }
+}

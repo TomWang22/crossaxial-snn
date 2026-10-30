@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+import torch
 
+from crossaxial_snn.delta_encoding import DELTA_EVENT_ROW, encode_delta_window
 from crossaxial_snn.encoder import (
     EVENT_DTYPE,
     G_MAX,
@@ -17,10 +19,23 @@ from crossaxial_snn.encoder import (
     events_for_plane,
     g_to_pixel,
 )
+from crossaxial_snn.events_to_frames import events_to_occupancy_frames
+from crossaxial_snn.uci_har_calibration import apply_occupancy_gain
 
 
 def _stationary(t: int, value: float = 0.0) -> np.ndarray:
     return np.full((t, 3), value, dtype=np.float64)
+
+
+def _mapping_expression(g: float) -> float:
+    clipped = float(np.clip(np.float64(g), -G_MAX, G_MAX))
+    return (clipped + G_MAX) / (2.0 * G_MAX) * (IMAGE_SIZE - 1)
+
+
+def test_g_to_pixel_matches_clip_rint_formula() -> None:
+    for g in (-2.5, -1.25, 0.0, 0.2, 1.7, 2.5, -3.0, 4.0):
+        expected = int(np.rint(_mapping_expression(g)))
+        assert int(g_to_pixel(g)) == int(np.clip(expected, 0, IMAGE_SIZE - 1))
 
 
 def test_g_to_pixel_edges_and_center() -> None:
@@ -30,11 +45,46 @@ def test_g_to_pixel_edges_and_center() -> None:
     assert int(g_to_pixel(0.0)) == 112
 
 
+def test_g_to_pixel_half_pixel_uses_round_half_to_even() -> None:
+    """np.rint sends an exact *.5 expression to the even integer.
+
+    This input evaluates to 22.5. Floor-plus-half sends it to 23.
+    """
+    g = -1.9955156950672646
+    expression = _mapping_expression(g)
+    assert expression == pytest.approx(22.5)
+    assert int(g_to_pixel(g)) == 22
+    assert int(np.floor(expression + 0.5)) == 23
+
+
 def test_g_to_pixel_clips_outside_range() -> None:
     assert int(g_to_pixel(-10.0)) == 0
     assert int(g_to_pixel(10.0)) == IMAGE_SIZE - 1
     assert int(g_to_pixel(-G_MAX - 0.01)) == 0
     assert int(g_to_pixel(G_MAX + 0.01)) == IMAGE_SIZE - 1
+
+
+def test_bresenham_cardinal_diagonal_steep_and_shallow() -> None:
+    assert bresenham_line(0, 0, 4, 0) == [(0, 0), (1, 0), (2, 0), (3, 0), (4, 0)]
+    assert bresenham_line(0, 0, 0, 3) == [(0, 0), (0, 1), (0, 2), (0, 3)]
+    assert bresenham_line(0, 0, 4, 4) == [(0, 0), (1, 1), (2, 2), (3, 3), (4, 4)]
+    assert bresenham_line(0, 0, 5, 2) == [
+        (0, 0),
+        (1, 0),
+        (2, 1),
+        (3, 1),
+        (4, 2),
+        (5, 2),
+    ]
+    assert bresenham_line(0, 0, 2, 5) == [
+        (0, 0),
+        (0, 1),
+        (1, 2),
+        (1, 3),
+        (2, 4),
+        (2, 5),
+    ]
+    assert bresenham_line(3, 3, 3, 3) == [(3, 3)]
 
 
 def test_bresenham_includes_endpoints_and_zero_length() -> None:
@@ -207,6 +257,37 @@ def test_inf_raises_clear_error() -> None:
     accel[0, 0] = -np.inf
     with pytest.raises(ValueError, match="Inf"):
         encode_window(accel)
+
+
+def test_repeated_coordinate_merges_in_occupancy_and_gain_follows() -> None:
+    events = np.array(
+        [(4, 10, 20, PLANE_XY, 1), (4, 10, 20, PLANE_XY, 1)],
+        dtype=EVENT_DTYPE,
+    )
+    frames = events_to_occupancy_frames(events, t_len=5, height=32, width=32)
+    assert int(frames[0].sum()) == 1
+    assert int(events.shape[0]) == 2
+    gained = apply_occupancy_gain(
+        tuple(torch.as_tensor(plane, dtype=torch.float32).unsqueeze(0) for plane in frames),
+        4.0,
+    )
+    assert float(gained[0][0, 4, 0, 20, 10]) == 4.0
+    assert float(gained[1].sum()) == 0.0
+
+
+def test_delta_threshold_equality_and_fixed_row_are_not_trajectory_events() -> None:
+    signal = np.zeros((4, 3), dtype=np.float64)
+    signal[1:, 0] = 0.05
+    signal[3, 1] = 0.04
+    events = encode_delta_window(signal, 0.05)
+    assert events.shape == (1,)
+    assert int(events[0]["t"]) == 1
+    assert int(events[0]["plane"]) == 0
+    assert int(events[0]["y"]) == DELTA_EVENT_ROW
+    assert int(events[0]["x"]) == int(g_to_pixel(0.05))
+    trajectory = encode_window(signal)
+    assert int(trajectory.shape[0]) != int(events.shape[0])
+    assert set(int(plane) for plane in trajectory["plane"]) == {PLANE_XY, PLANE_YZ, PLANE_XZ}
 
 
 def test_sample_index_timing_t_in_range() -> None:

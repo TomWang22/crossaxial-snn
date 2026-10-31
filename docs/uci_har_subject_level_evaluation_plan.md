@@ -1,5 +1,7 @@
 # Plan for later subject-level evaluation
 
+Current status, 30 October 2026. This note is an earlier plan. Its proposal that subject 30 be scored in the fold where it is held out was not adopted. Stage A, specified afterward, held out subjects 2–29 only and did not score subject 30. That choice remains unresolved. See `uci_har_stage_a_subject_held_out_protocol.md`, `uci_har_stage_a_completion.md`, `uci_har_stage_a_paper_draft.md`, and `uci_har_subject30_holdout_plan.md`.
+
 Status: written after the subject-1 validation audit. Nothing in this note
 has been run. Subject 30 stays sealed. Subject 1 is not scored again from
 this note.

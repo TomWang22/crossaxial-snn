@@ -1,5 +1,7 @@
 # Cross-Axial Trajectory Encoding of Accelerometer Signals for Spiking Neural Networks (CS691WM)
 
+Current status, 30 October 2026. Stage A is complete for held-out subjects 2–29. Subject 1 remains protected validation. Subject 30 remains sealed and has no result. The paragraph below is the earlier repository description and is kept as history. The executed study is specified in `docs/uci_har_stage_a_subject_held_out_protocol.md`, recorded in `docs/uci_har_stage_a_completion.md`, and reported in `docs/uci_har_stage_a_paper_draft.md`. Whether subject 30 is ever scored is still unresolved in `docs/uci_har_subject30_holdout_plan.md`.
+
 Cross-axial trajectory **encoder**, **event→frame adapter**, an **XY-only
 Conv2d+LIF smoke branch**, a **synthetic three-branch forward pass**, a
 **two-class synthetic learning loop**, a **short encoder-pipeline check

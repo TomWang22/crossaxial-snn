@@ -1,5 +1,7 @@
 # Stage-A completion and integrity
 
+Current status, 30 October 2026. This note remains the numerical completion record for the 28 finished folds. The reviewed manuscript is `uci_har_stage_a_paper_draft.md`. The review note is `uci_har_stage_a_paper_review.md`. The body below is unchanged as the audit record. Subject 30 remains sealed.
+
 Status: draft for review. This note records the finished 28-fold
 post-validation subject-held-out evaluation. It does not rewrite fold
 artifacts, the campaign manifest, or `campaign.lock`. It does not open

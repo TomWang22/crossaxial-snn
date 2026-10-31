@@ -1,5 +1,7 @@
 # Design decisions
 
+Current status, 30 October 2026. This file is the historical design record. Later sentences that say real-data training is not implemented, that the one-split pilot has not been run, and that long windows stay at a short `T=8` example describe that earlier stage. They are not the current project status. Stage A later trained and scored official 128-sample windows for held-out subjects 2–29. Subject 1 remains protected validation. Subject 30 remains sealed. The executed protocol is `docs/uci_har_stage_a_subject_held_out_protocol.md`. The numerical record is `docs/uci_har_stage_a_completion.md`. The manuscript is `docs/uci_har_stage_a_paper_draft.md`.
+
 Source: *Cross-axial Trajectory Encoding of Accelerometer Signals for Spiking Neural Networks* (Oct 5, 2026 draft, one page). That draft may be incomplete; decisions below record only what it states, plus open questions and retained scaffold choices.
 
 ## Encoder inputs

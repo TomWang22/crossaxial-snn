@@ -1,5 +1,7 @@
 # First activity-recognition experiment
 
+Current status, 30 October 2026. The status line and the implementation sequence below are the earlier recognition design. Subject-1 validation was later completed and remains outside the Stage-A mean. The leave-one-subject-out stage described here, including a fold that would score subject 30, was not executed. Stage A is a separate subject-held-out protocol for subjects 2–29. Subject 30 remains sealed. See `uci_har_stage_a_subject_held_out_protocol.md`, `uci_har_stage_a_completion.md`, `uci_har_stage_a_paper_draft.md`, and `uci_har_subject30_holdout_plan.md`.
+
 Status: calibration completed. The frozen trajectory setting is occupancy
 gain 4. The frozen delta setting is occupancy gain 4 and threshold 0.05 g.
 Split and window selection stay as specified below. The representative fit,

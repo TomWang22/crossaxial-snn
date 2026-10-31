@@ -1,5 +1,7 @@
 # Methodology
 
+Current status, 30 October 2026. This file restates the 5 October 2026 proposal. It is not the executed Stage-A protocol. In particular, the proposal says the leak can be learned; Stage A fixed beta at 0.9 and did not learn it. The executed study is `uci_har_stage_a_subject_held_out_protocol.md`, with results in `uci_har_stage_a_completion.md` and `uci_har_stage_a_paper_draft.md`.
+
 Source: *Cross-axial Trajectory Encoding of Accelerometer Signals for Spiking Neural Networks* (Oct 5, 2026 draft, one page). That draft may be incomplete; content below stays within what it states.
 
 ## Specified by the proposal

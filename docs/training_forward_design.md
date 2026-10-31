@@ -1,5 +1,7 @@
 # Training-forward design
 
+Current status, 30 October 2026. This note records the training-forward checks, including the synthetic `T=8` and `T=10` cases. Those lengths are design checks in this file. They are not the training length of Stage A, which used the released 128-sample windows for subjects 2–29. Subject 30 remains sealed. See `uci_har_stage_a_subject_held_out_protocol.md`, `uci_har_stage_a_completion.md`, and `uci_har_stage_a_paper_draft.md`.
+
 Status: implemented and checked. The training path matched the diagnostic
 forward on the gates below. It is the path to use for a later training
 pilot. It is not a trained model, and scale 4 was not selected.

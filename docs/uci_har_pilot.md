@@ -1,5 +1,7 @@
 # UCI HAR first-pilot plan
 
+Current status, 30 October 2026. The paragraphs below are the first-pilot plan and are retained. The sentence that the only training length executed in this repository is `T=8` describes this earlier plan. Stage A later used the released 128-sample windows. This one-split plan, which named subject 30 as its pilot test subject, was not the study that was run. Stage A held out subjects 2–29 and left subject 30 sealed. See `uci_har_stage_a_subject_held_out_protocol.md`, `uci_har_stage_a_completion.md`, `uci_har_stage_a_paper_draft.md`, and `uci_har_subject30_holdout_plan.md`.
+
 This plan is approved as preparation. It has not been executed. It is one
 subject-disjoint split, not leave-one-subject-out over all 30 people, and
 it is not an activity-recognition result.

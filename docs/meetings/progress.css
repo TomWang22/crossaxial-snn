@@ -1,0 +1,226 @@
+@page {
+  size: letter;
+  margin: 0.48in 0.55in 0.5in 0.55in;
+  @bottom-left {
+    content: "Week 1 research progress  ·  26–30 October 2026";
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 9.5pt;
+    color: #555;
+  }
+  @bottom-right {
+    content: counter(page) " / 6";
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 10.5pt;
+    color: #222;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  color: #1a1a1a;
+  font-family: "Palatino Linotype", Palatino, "Iowan Old Style", Georgia, serif;
+  font-size: 12.5pt;
+  line-height: 1.28;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.sheet {
+  break-after: page;
+  page-break-after: always;
+}
+
+.sheet:last-child {
+  break-after: auto;
+  page-break-after: auto;
+}
+
+h1 {
+  font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 20.5pt;
+  line-height: 1.08;
+  font-weight: 650;
+  margin: 0 0 0.08in 0;
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 14pt;
+  line-height: 1.15;
+  font-weight: 650;
+  margin: 0.08in 0 0.05in 0;
+}
+
+.subtitle {
+  font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 11.5pt;
+  color: #333;
+  margin: 0 0 0.1in 0;
+}
+
+p { margin: 0 0 0.07in 0; }
+
+.kicker {
+  font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 10.5pt;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #333;
+  margin: 0.06in 0 0.04in 0;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 0.16in;
+  margin-top: 0.04in;
+  align-items: start;
+}
+
+.panel {
+  border: 1px solid #222;
+  padding: 0.08in 0.1in 0.06in 0.1in;
+}
+
+.panel h3 {
+  font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 11pt;
+  margin: 0 0 0.04in 0;
+}
+
+.panel ul {
+  margin: 0;
+  padding-left: 0.16in;
+}
+
+.panel li {
+  margin: 0 0 0.035in 0;
+  font-size: 11.5pt;
+  line-height: 1.25;
+}
+
+.note {
+  margin-top: 0.08in;
+  font-size: 12pt;
+}
+
+code { font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif; font-size: 0.95em; }
+
+.eq {
+  font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 12.5pt;
+  text-align: center;
+  margin: 0.04in 0 0.06in 0;
+  line-height: 1.35;
+}
+
+.figure {
+  margin: 0.04in 0 0.02in 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.caption {
+  font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 9.5pt;
+  line-height: 1.25;
+  color: #222;
+  margin-top: 0.03in;
+}
+
+.fig1 img { width: auto; max-width: 100%; max-height: 1.85in; }
+.fig2 img { width: auto; max-width: 100%; max-height: 4.15in; object-fit: contain; object-position: center top; }
+.fig3 img { width: 100%; height: auto; max-height: 2.35in; object-fit: contain; }
+.fig6 img { width: 100%; max-height: 3.15in; object-fit: contain; object-position: center center; }
+.fig7 img { width: 100%; max-height: 2.35in; object-fit: contain; object-position: center top; }
+.fig8 img { width: 100%; max-height: 2.25in; object-fit: contain; object-position: center top; }
+
+table.raster {
+  width: auto;
+  margin: 0.02in 0 0.04in 0;
+  border-collapse: collapse;
+  font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 10pt;
+}
+table.raster th, table.raster td {
+  border: 1.25px solid #222;
+  text-align: center;
+  padding: 0.04in 0.06in;
+  width: 0.85in;
+}
+table.raster th { background: #f3f3f3; font-weight: 650; }
+table.raster td.start { background: #f7f7f7; }
+table.raster td.mid { background: #1f4e79; color: #fff; font-weight: 650; }
+table.raster td.end { background: #8a3b12; color: #fff; font-weight: 650; }
+.legend {
+  font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 10.5pt;
+  margin: 0 0 0.05in 0;
+}
+
+.flow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0.02in 0 0.06in 0;
+}
+
+.box {
+  width: 92%;
+  border: 1.5px solid #222;
+  padding: 0.035in 0.08in;
+  text-align: center;
+  font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.2;
+}
+
+.arrow {
+  font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 11pt;
+  line-height: 1;
+  margin: 0.012in 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.04in 0 0.06in 0;
+  font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 10.5pt;
+}
+
+th, td {
+  border-bottom: 1px solid #222;
+  text-align: right;
+  padding: 0.028in 0.08in;
+}
+
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 650; border-bottom: 1.5px solid #222; }
+
+.findings {
+  margin: 0 0 0.06in 0;
+  padding-left: 0.18in;
+}
+
+.findings li { margin: 0 0 0.045in 0; }
+
+.limits {
+  margin: 0 0 0.05in 0;
+  padding-left: 0.18in;
+}
+
+.limits li { margin: 0 0 0.03in 0; }

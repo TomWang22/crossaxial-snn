@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Cross-Axial Trajectory Encoding for Spiking Neural Networks — Week 1 Research Progress</title>
+  <link rel="stylesheet" href="progress.css">
+</head>
+<body>
+
+<section class="sheet">
+  <h1>Cross-Axial Trajectory Encoding for Spiking Neural Networks</h1>
+  <p class="subtitle">Week 1 Research Progress &nbsp;|&nbsp; 26–30 October 2026</p>
+
+  <p>The October 5 proposal treats a tri-axial accelerometer window as three synchronized pen trajectories, one on each coordinate plane, and asks whether that representation is useful to a spiking image network. The object under study is the encoder. The spiking network and the UCI HAR comparison are the apparatus used to examine it.</p>
+
+  <p>Each 2.56-second window has 128 samples of total acceleration at 50 Hz, with gravity retained. The encoder maps the three axes into a shared 224 by 224 coordinate frame, draws the path between successive samples, and emits a time-indexed binary occupancy image. A fixed gain then scales those events before they enter the network. The question for this stage is whether the resulting system differs, under a subject-held-out protocol, from a per-axis delta baseline that uses the same network family.</p>
+
+  <div class="split">
+    <div class="panel">
+      <h3>Implemented and verified</h3>
+      <ul>
+        <li>Trajectory encoder: shared coordinate map, three planes, Bresenham paths, binary occupancy, and gain.</li>
+        <li>Delta baseline: per-axis threshold events, with its own gain and threshold.</li>
+        <li>Three-branch convolutional Leaky SNN, branches unshared, integrated with both encoders.</li>
+        <li>UCI HAR loading, with subject identifiers checked and subjects 1 and 30 excluded from the development score.</li>
+        <li>Subject-1 validation completed and kept outside the 28-fold mean.</li>
+        <li>Twenty-eight development folds completed, subjects 2–29 each held out once, and the fold records audited.</li>
+        <li>Nine scientific figures generated from the frozen encoder and the saved scores.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Recorded so far, not established</h3>
+      <ul>
+        <li>The development comparison on page 5 is an observation about two executed systems.</li>
+        <li>It does not show that pairwise geometry alone caused the difference.</li>
+        <li>It does not show an optimal map, line rule, gain, or network.</li>
+        <li>It does not measure hardware energy.</li>
+        <li>Subject 30 has not been encoded or scored.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p class="note">The pages that follow record the representation, the verified encoder, the apparatus, and the frozen development result. Interpretation stays limited to what those records support.</p>
+</section>
+
+<section class="sheet">
+  <h2>Accelerometer representation and geometry</h2>
+  <p>The input used here is total acceleration, not a gravity-free linear acceleration. A phone at rest still reports a vector near one g. Over a window the sensor therefore mixes orientation, which changes slowly, with the quicker motion of walking, stairs, and transitions. Figure 1 shows one real walking window. X, Y, and Z are measured at the same sample times. None of the traces is a flat zero line.</p>
+
+  <figure class="figure fig1">
+    <img src="brief_figure1_plot_crop.png" alt="Three-axis total acceleration for one walking window. Time runs from 0 to 2.56 seconds. Each trace is in units of g.">
+    <figcaption class="caption">Figure 1. Total acceleration, walking, 128 samples at 50 Hz. Gravity remains in the signal. Axes are time in seconds and acceleration in g.</figcaption>
+  </figure>
+
+  <p>Pairing those synchronized measurements gives three coordinate trajectories, XY, YZ, and XZ. A point is one sample. The next point is the next sample, joined by a straight segment. The paths are three views of one recording. They are not independent sensors, and they do not reconstruct a unique position. Figure 2 is still in units of g. The top row is the ±2.5 g encoder domain. The bottom row only zooms the same samples. The figure does not show an optimal geometry, and it is not yet the pixel grid.</p>
+
+  <figure class="figure fig2">
+    <img src="../figures/figure_02_continuous_phase_space.png" alt="XY, YZ, and XZ paths for the same walking window. The top row spans −2.5 g to +2.5 g. The bottom row zooms to the samples.">
+    <figcaption class="caption">Figure 2. The same walking window as continuous XY, YZ, and XZ paths, in g. The top row uses the encoder domain, −2.5 g to +2.5 g. The bottom row is a display zoom of the same samples and is not the encoder grid. Neither row is a raster or a spike train.</figcaption>
+  </figure>
+</section>
+
+<section class="sheet">
+  <h2>Implemented cross-axial encoder</h2>
+  <p>Each acceleration sample is mapped from the fixed interval [−2.5, +2.5] g onto integer coordinates [0, 223]. Values outside the interval are clipped before rounding. The conversion uses NumPy <code>rint</code>, which rounds half to even. At 0 g the unrounded coordinate is 111.5, so the pixel is 112. The encoder tests check this rule.</p>
+  <p class="eq">pixel = rint( (clip(a, −2.5, +2.5) + 2.5) / 5 × 223 ), then clipped to [0, 223]</p>
+  <p>Sample 0 emits one initial placement event on each plane and does not draw a segment. Each later sample is a destination. Bresenham’s line draws every grid cell from the previous cell to that destination, excluding the start and including the destination. A stationary later step, one that stays on the same cell, emits nothing. Binary occupancy then sets a cell to 1 at a single (sample index, plane, row, column). Another event at that same index and cell stays 1. A later visit to the same pixel occupies a new time index. Gain multiplies those occupied-cell values after this binary step. It does not copy the pattern or add events.</p>
+
+  <p>The checked example runs from (112, 112) to (116, 114). The emitted cells, in order, are (113, 113), (114, 113), (115, 114), and (116, 114). The start cell is not emitted again. The three cells between the measured endpoints are interpolation. The accelerometer did not report those intermediate positions.</p>
+  <table class="raster">
+    <thead>
+      <tr><th></th><th>col 112</th><th>col 113</th><th>col 114</th><th>col 115</th><th>col 116</th></tr>
+    </thead>
+    <tbody>
+      <tr><th>row 112</th><td class="start">112, 112<br>start</td><td></td><td></td><td></td><td></td></tr>
+      <tr><th>row 113</th><td></td><td class="mid">113, 113</td><td class="mid">114, 113</td><td></td><td></td></tr>
+      <tr><th>row 114</th><td></td><td></td><td></td><td class="mid">115, 114</td><td class="end">116, 114<br>end</td></tr>
+    </tbody>
+  </table>
+  <p class="legend">Gray is the start and is not emitted. Blue cells are emitted on the way to the destination. Brown is the destination, which is also emitted. Figure 3 applies the same rule to one walking window. Gray cells in that figure were visited. Orange rings are the 128 measured samples. Cells between rings were not sensor readings.</p>
+
+  <figure class="figure fig3">
+    <img src="brief_figure3_display_crop.png" alt="Binary occupancy for one walking window. Each plane shows the cells visited by the Bresenham path.">
+    <figcaption class="caption">Figure 3. Display crop of the same walking window, with time collapsed. Gray cells were visited at least once. Orange rings mark the 128 measured samples. Cells between rings were interpolated.</figcaption>
+  </figure>
+</section>
+
+<section class="sheet">
+  <h2>Implemented experimental apparatus</h2>
+  <p>Both systems use the same UCI HAR windows and the same three-branch network. They differ in how a window becomes events, and in the calibration search used to choose a gain or a threshold.</p>
+
+  <div class="flow" aria-label="Data path from UCI HAR windows to subject-held-out evaluation">
+    <div class="box">UCI HAR total acceleration, 128 samples at 50 Hz</div>
+    <div class="arrow">↓</div>
+    <div class="box">Trajectory encoder &nbsp;or&nbsp; delta baseline</div>
+    <div class="arrow">↓</div>
+    <div class="box">Time-indexed binary occupancy</div>
+    <div class="arrow">↓</div>
+    <div class="box">Gain</div>
+    <div class="arrow">↓</div>
+    <div class="box">Three unshared convolutional Leaky branches</div>
+    <div class="arrow">↓</div>
+    <div class="box">Spatial and temporal spike pooling</div>
+    <div class="arrow">↓</div>
+    <div class="box">Six activity logits</div>
+    <div class="arrow">↓</div>
+    <div class="box">Subject-held-out evaluation</div>
+  </div>
+
+  <p>The Leaky state uses a fixed decay β = 0.9. The threshold is 1, and a spike subtracts that threshold from the membrane. Spikes are pooled in space and then grouped into four temporal bins. The classifier reads the resulting 1,536 features. These choices were held fixed for both systems. They were not tuned on the development mean.</p>
+
+  <figure class="figure fig6">
+    <img src="../figures/figure_06_snn_diagram.png" alt="Block diagram of the three unshared convolutional Leaky branches, 4 by 4 spatial pooling, four temporal bins, and six logits.">
+    <figcaption class="caption">Figure 6. The executed path. Three convolutional Leaky branches do not share weights. Each branch pools spikes on a 4 by 4 grid and into four temporal bins. The concatenated 1,536 features map to six logits. Beta is fixed and is not learned.</figcaption>
+  </figure>
+
+  <p>Software checks covered the coordinate map, the Bresenham example above, stationary and repeated cells, the UCI HAR loader, and the separation of subject 30 from every development roster. Each figure used here was checked against the array it claims to show. Each of the 28 folds has a frozen score record. No fold was rerun for this report.</p>
+</section>
+
+<section class="sheet">
+  <h2>Stage-A development evaluation and results</h2>
+  <p>Subjects 2 through 29 were each held out once. For every fold, the calibration windows and the fit windows came from different subjects, and the held-out subject was in neither roster. Subject 1 had already been used for validation and is not part of this mean. Subject 30 remains unscored. The table is the equal-subject mean of the 28 frozen fold records, rounded for display.</p>
+
+  <table>
+    <thead>
+      <tr><th>Equal-subject mean</th><th>Trajectory</th><th>Delta</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Accuracy</td><td>48.88%</td><td>36.23%</td></tr>
+      <tr><td>Macro-F1</td><td>0.4484</td><td>0.2461</td></tr>
+      <tr><td>Raw events per window</td><td>807.53</td><td>78.95</td></tr>
+      <tr><td>SNN spikes per window</td><td>271.58</td><td>49.19</td></tr>
+    </tbody>
+  </table>
+
+  <p>Trajectory accuracy is higher for 26 of the 28 subjects. Subject 14 is correct on 110 trajectory windows and 119 delta windows. Subject 28 is correct on 139 trajectory windows and 151 delta windows. Both folds stay in the mean. The accuracy and macro-F1 gaps are observed differences between the two executed systems. They are not a finding that pairwise geometry, by itself, produced the difference. The event and spike rows show that the trajectory system also presented the network with many more events.</p>
+
+  <figure class="figure fig7">
+    <img src="../figures/figure_07_paired_accuracy.png" alt="Held-out accuracy for subjects 2 through 29. Trajectory and delta are separate traces. Subjects 14 and 28 are marked where delta is ahead.">
+    <figcaption class="caption">Figure 7. Accuracy for each held-out subject from 2 through 29. Subjects 14 and 28 are the two folds where delta is ahead. Subjects 1 and 30 are not in this plot.</figcaption>
+  </figure>
+
+  <figure class="figure fig8">
+    <img src="../figures/figure_08_events_and_accuracy.png" alt="Left, raw encoder events per window by held-out subject. Right, accuracy against raw events per window. Trajectory and delta are separate series.">
+    <figcaption class="caption">Figure 8. Raw encoder events per window, not occupied voxels and not SNN spikes. Trajectory emits more events on every subject. The right panel is descriptive. It does not establish a causal or an energy relationship.</figcaption>
+  </figure>
+</section>
+
+<section class="sheet">
+  <h2>Current research findings and next phase</h2>
+  <p>Three findings follow from the work recorded above.</p>
+  <ol class="findings">
+    <li>The cross-axial trajectory encoder is implemented. Its coordinate map, first-sample rule, Bresenham destinations, stationary samples, repeated visits, binary occupancy, and gain have been checked against the code and the synthetic cases.</li>
+    <li>Under the executed subject-held-out protocol, the trajectory system has higher equal-subject accuracy and macro-F1 than the delta system. It also emits many more raw events per window, and the network fires more spikes.</li>
+    <li>The comparison leaves open the event budget, the effect of interpolating between samples, the weak classes, the fixed Leaky dynamics, and what a fair control should hold constant.</li>
+  </ol>
+
+  <p class="kicker">Class-specific limitations</p>
+  <ul class="limits">
+    <li>Sitting is weak for both systems.</li>
+    <li>Delta recall for sitting and for standing is nearly zero.</li>
+    <li>Walking upstairs is weak for both systems and especially weak for delta.</li>
+  </ul>
+
+  <p class="kicker">Methodological limitations</p>
+  <p>Within each fold, the calibration, representative-fit, and held-out rosters are disjoint sets of subjects. Across folds, the same participant can serve in a different calibration or fit role. Windows within a subject overlap by 50% and are not independent trials. The trajectory calibration searched three gain candidates. The delta calibration searched nine candidates, three gains at three thresholds. Several trajectory gains appear among the selected folds, so the reported system is not one frozen gain. No hardware energy was measured. The spike counts above are counts inside the simulation.</p>
+
+  <p class="kicker">Proposed next investigations — pending advisor guidance</p>
+  <ul class="limits">
+    <li>Controls that separate the event budget from the pairwise geometry.</li>
+    <li>A closer look at line interpolation and at the fixed Leaky dynamics, using the records already saved.</li>
+    <li>A decision, made separately, on whether any subject-30 protocol should be approved.</li>
+  </ul>
+  <p>No experiment is authorized by this report. Subject 30 stays sealed.</p>
+</section>
+
+</body>
+</html>

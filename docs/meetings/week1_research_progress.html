@@ -36,6 +36,7 @@
 
 <section class="sheet">
   <h2>Recorded walking window and its trajectories</h2>
+  <p class="datasrc"><strong>Data source.</strong> UCI Human Activity Recognition Using Smartphones, dataset 240 (<span class="src">https://archive.ics.uci.edu/dataset/240/human+activity+recognition+using+smartphones</span>; DOI 10.24432/C54S4K). The names file asks for the citation Anguita, Ghio, Oneto, Parra, and Reyes-Ortiz, ESANN 2013. Thirty participants and six activity labels. Released windows are 128 samples at 50 Hz. The loader reads <code>total_acc</code> X, Y, and Z, gravity retained, and does not read <code>body_acc</code> or the gyroscope. The archive <code>train</code> and <code>test</code> folders are the donor split, not this project’s roles: subject 1 is earlier validation, subjects 2–29 are the development folds, and subject 30 is sealed and unscored.</p>
   <p>Figures 1–3 use one official window: subject 2, loader row 7431, activity WALKING, the earliest walking window of that subject in loader order. It is an illustration, not a score. The window is 128 samples of total acceleration at 50 Hz, so it lasts 2.56 seconds. Gravity remains in the signal. A still phone reads near 1 g, which is why the traces in Figure 1 sit away from zero.</p>
 
   <figure class="figure fig1">

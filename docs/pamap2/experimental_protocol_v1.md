@@ -1,13 +1,19 @@
 # PAMAP2 experimental protocol v1
 
-**Status:** local verification and smoke only. Full subject-held-out training is
-**not authorized** until this protocol is explicitly approved.
+**Status:** migration published on `main`. This branch freezes the **revised**
+participant split after the window audit. Full subject-held-out training is
+**still not authorized** until you explicitly approve a V5 launch.
 
 **Execution environment:** Cursor **local build on this Mac** only. No Build in
 Cloud, cloud agents, hosted compute, remote training, or external deployment.
 Do not assume a GPU.
 
-## Locked defaults
+**Coordination:** Sergey owns MHEALTH on a separate feature branch. Prefer not
+to change shared `crossaxial_snn` modules without flagging first; PAMAP2-only
+edits stay under `configs/pamap2/`, `docs/pamap2/`, `datasets/pamap2.py`, and
+`outputs/pamap2/`.
+
+## Locked scientific defaults
 
 | Item | Value |
 |------|--------|
@@ -15,64 +21,78 @@ Do not assume a GPU.
 | Sensor | Chest IMU, ±16 g accelerometer (`acc16`), columns 21–23 |
 | Raw units | **m/s²** per PAMAP2 `readme.pdf` |
 | Conversion | `a_g = a_ms2 / 9.80665` before encoder |
-| Labels | 12 protocol activities; exclude `activityID=0` |
+| Labels | **All 12** protocol activities; exclude `activityID=0` |
 | Windows | 10 s duration, 5 s hop; reject NaN / mixed-label / incomplete |
 | Encoder | 224×224, **`G_MAX=2.5` fixed**; record clip fraction in **g** |
 | Model | ONE shared `Conv2d` + independent LIF states; `n_classes=12` |
 | Membrane | **Reset** at the start of each window forward |
 | macro-F1 | Target **> 0.70** (aspiration, not a claimed result) |
 
-Frozen split seed and roles (`configs/pamap2/v1.yaml`):
+## Frozen participant split (coverage-based; not score-based)
 
-- Held-out (final eval): subject **109**
-- Calibration (disjoint): **107**, **108**
-- Development: **101–106**
+From the local window audit (`docs/pamap2/window_audit_and_split_proposal_v2.md`):
 
-No hyperparameter tuning on the held-out subject. Calibration subjects are
-not scored as held-out in the same fold.
+| Role | Subjects | Notes |
+|------|----------|--------|
+| **Final held-out (sealed)** | **102** | Untouched until final scoring; all 12 classes; 425 windows |
+| **Development pool** | 101, 103, 104, 105, 106, 107, 108 | Subject-level leave-one-out CV |
+| **Calibration** | Nested in each train fold | Disjoint from that fold’s val subject and from 102; prefer a train-fold member with class 24 when available (101 or 105) |
+| **Incomplete Protocol** | 109 | ~85 s, rope-only (10 windows); optional secondary note — **not** the sole final eval subject |
+
+No hyperparameter tuning on subject 102. Do not open 102 scores until the
+protocol’s final-eval step.
+
+Alternate (not active): held-out `{102, 105}` if more sealed rope mass is desired.
 
 ## Metrics
 
-- Accuracy, macro-F1, per-class recall / F1
+- Accuracy, **macro-F1** (primary), per-class recall / F1
 - Internal LIF spike metrics — see [`spike_metrics.md`](spike_metrics.md)
 - Encoder raw events and occupied cells as **separate** input metrics
 - Logits are never counted as spikes
 - Per-window rates are **reset-state**; do not present them as continuous-state
 
-## Local memory / compute (before any training)
+## Local training feasibility (CPU; measured)
 
-Order-of-magnitude for one 10 s window at T≈1000, 224×224, C=8, stride-4:
+One 10 s window (T≈1001), shared Conv, `forward_train` + backward on this Mac:
 
-| Item | Estimate |
-|------|----------|
-| Occupancy float32 × 3 planes | ~600 MiB if fully materialized |
-| Occupancy uint8 × 3 (preferred on disk) | ~150 MiB before compression |
-| Full LIF spike stack float32 | ~2.8 GiB — **avoid**; use streaming counts |
-| Verification on Mac CPU | minutes for one window encode + GIF + streaming forward |
+| Item | Value |
+|------|------:|
+| Encode + occupancy | ~0.4 s |
+| Train step (fwd+bwd) | ~**50 s** |
+| Occupancy float32 ×3 | ~**575 MiB** |
+| Occupancy uint8 ×3 (preferred cache) | ~150 MiB |
+| Full LIF spike stack (avoid) | ~2.8 GiB |
+| Dev-pool windows (excl. 102) | **2208** (2633 − 425) |
+| ≈1 epoch if occupancy cached | **~31 CPU-hours** (2208 × 50 s) |
+| 5 epochs (cached) | **~155 CPU-hours** |
+| Suggested batch | **1** |
+| Device | **CPU only** |
 
-Full subject-held-out training must include a written local wall-clock and RAM
-plan before launch. Prefer streaming / chunked paths; do not change scientific
-input semantics (resolution, `G_MAX`, timestep = sample) only to save memory.
+**Before any substantial run:** written wall-clock plan (nights × hardware),
+confirm occupancy cache path under `outputs/pamap2/experiments/` only, RAM
+headroom ≥ 8 GB free, and that subject **102** remains sealed.
+
+Optional **V4 smoke** (still not full training): ≤20 windows, ≤5 minutes,
+overfit check only — requires a separate go-ahead.
 
 ## Execution ladder
 
 | Step | Action | Gate |
 |------|--------|------|
-| V0 | Extract Protocol data | **passed** (9 subjects) |
-| V1 | Build windows after m/s²→g; log drops + clip rate | **passed** (101: 326 windows; clip ≪ prior mistaken raw-as-g) |
-| V2 | Shared-conv + UCI legacy tests green | **passed** |
-| V3 | One 10 s window → tensors, GIF, spike metrics (local) | **passed** (`subject101_act4_t2258.38`, post unit fix) |
-| V4 | Optional tiny smoke train (minutes, local CPU) | after V3; not required |
-| V5 | Full training | **requires explicit approval** |
+| V0–V3 | Extract, windows, shared-conv tests, one-window verify | **passed** on `main` |
+| Split revision | Held-out **102**; 109 incomplete | **this branch** (await your OK to merge) |
+| V4 | Optional tiny smoke train | not started; needs go-ahead |
+| V5 | Full subject-separated training | **requires explicit approval** |
 
 ## Full training (not started)
 
 When approved, record before launch:
 
-- seed, config hash, git HEAD
+- seed, config hash, git HEAD on `tom/pamap2-protocol` (or merged main)
 - optimizer (default Adam lr=0.001 unless changed)
 - checkpoint directory under `outputs/pamap2/experiments/`
 - estimated wall-clock, RAM, and hardware (**local**)
-- that held-out subject 109 remains unused until final eval
+- that held-out subject **102** remains unused until final eval
 
 Do not invent scores. Do not retune `G_MAX`.

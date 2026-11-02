@@ -1,4 +1,5 @@
-# PAMAP2 v1 locked defaults (Tom track). No full training authorized by this file alone.
+# PAMAP2 v1 locked defaults (Tom track).
+# Full training is NOT authorized by this file alone — requires explicit approval.
 # Execution: local Mac / Cursor local build only — no cloud training.
 dataset: pamap2
 owner: tom
@@ -31,12 +32,15 @@ labels:
   protocol_activity_ids: [1, 2, 3, 4, 5, 6, 7, 12, 13, 16, 17, 24]
   n_classes: 12
 splits:
-  # Frozen before tuning. Final held-out subjects are not used for calibration
-  # or hyperparameter selection.
+  # Frozen from coverage audit (not model scores). See experimental_protocol_v1.md.
+  # Subject 109 is incomplete Protocol (rope-only) — not used as sole final eval.
   seed: 0
-  held_out_subjects: [109]
-  calibration_subjects: [107, 108]
-  development_subjects: [101, 102, 103, 104, 105, 106]
+  held_out_subjects: [102]  # untouched final scoring; all 12 classes present
+  development_subjects: [101, 103, 104, 105, 106, 107, 108]
+  # Nested calibration: pick disjoint subject(s) from the current train fold only.
+  # Prefer a fold member that includes class 24 (rope) when available (101 or 105).
+  calibration_policy: nested_in_train_fold
+  incomplete_protocol_subjects: [109]  # rope-only (~85 s); optional secondary note
 model:
   share_conv: true
   n_classes: 12
@@ -49,4 +53,12 @@ verification:
   gif_playback_fps: 12
   occupancy_on_disk: uint8
   execution: local_cpu_only
+compute:
+  device: cpu
+  batch_size: 1
+  cache_occupancy_uint8: true
+  avoid_full_spike_stacks: true
+  measured_train_step_s_per_10s_window: ~50
+  estimated_cpu_hours_per_epoch_dev_pool: ~28
 target_macro_f1: 0.70  # research target only; not an achieved result
+training_authorized: false

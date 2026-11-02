@@ -141,11 +141,45 @@ code { font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif; font
 }
 
 .fig1 img { width: auto; max-width: 100%; max-height: 1.85in; }
-.fig2 img { width: auto; max-width: 100%; max-height: 4.15in; object-fit: contain; object-position: center top; }
-.fig3 img { width: 100%; height: auto; max-height: 2.35in; object-fit: contain; }
-.fig6 img { width: 100%; max-height: 3.15in; object-fit: contain; object-position: center center; }
+.fig2 img { width: auto; max-width: 100%; max-height: 4.55in; object-fit: contain; object-position: center top; }
+.fig3 img { width: 100%; height: auto; max-height: 2.7in; object-fit: contain; }
+.fig6 img { width: 100%; max-height: 3.4in; object-fit: contain; object-position: center center; }
 .fig7 img { width: 100%; max-height: 2.35in; object-fit: contain; object-position: center top; }
-.fig8 img { width: 100%; max-height: 2.25in; object-fit: contain; object-position: center top; }
+.fig8 img { width: 100%; max-height: 2.45in; object-fit: contain; object-position: center top; }
+.fig9 img { width: 100%; max-height: 4.05in; object-fit: contain; object-position: center top; }
+
+table.when td, table.when th {
+  text-align: left;
+  font-size: 11pt;
+  padding: 0.032in 0.08in 0.032in 0;
+  vertical-align: top;
+}
+table.when td:first-child {
+  width: 0.72in;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.result {
+  border-top: 2px solid #222;
+  margin-top: 0.1in;
+  padding-top: 0.08in;
+}
+.result p { margin: 0 0 0.08in 0; }
+.result p:last-child { margin: 0; }
+
+table.when td, table.when th {
+  font-size: 11.5pt;
+  padding: 0.045in 0.08in 0.045in 0;
+}
+
+ol.built {
+  margin: 0.02in 0 0.06in 0;
+  padding-left: 0.22in;
+}
+ol.built li {
+  margin: 0 0 0.03in 0;
+}
 
 table.raster {
   width: auto;

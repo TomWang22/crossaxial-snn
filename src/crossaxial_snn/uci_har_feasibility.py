@@ -130,7 +130,7 @@ class _RssSampler:
 def _build_model() -> CrossAxialThreeBranch:
     torch.manual_seed(PROBE_SEED)
     return CrossAxialThreeBranch(
-        ThreeBranchConfig(n_classes=6, learn_beta=False, bias=False)
+        ThreeBranchConfig(n_classes=6, learn_beta=False, bias=False, share_conv=False)
     )
 
 
@@ -411,7 +411,7 @@ def _occupancy_tensors(window: np.ndarray) -> tuple[torch.Tensor, torch.Tensor, 
 def _seeded_model() -> CrossAxialThreeBranch:
     torch.manual_seed(PROBE_SEED)
     return CrossAxialThreeBranch(
-        ThreeBranchConfig(n_classes=6, learn_beta=False, bias=False)
+        ThreeBranchConfig(n_classes=6, learn_beta=False, bias=False, share_conv=False)
     )
 
 
@@ -434,7 +434,7 @@ def run_t128_equivalence(root: Path) -> dict[str, object]:
     description, window = _walking_window(root)
     reference = _seeded_model()
     optimized = CrossAxialThreeBranch(
-        ThreeBranchConfig(n_classes=6, learn_beta=False, bias=False)
+        ThreeBranchConfig(n_classes=6, learn_beta=False, bias=False, share_conv=False)
     )
     optimized.load_state_dict(reference.state_dict())
     reference.train()

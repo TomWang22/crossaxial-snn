@@ -112,7 +112,7 @@ def fresh_calibration_model() -> CrossAxialThreeBranch:
     """Build the six-class network from seed 0."""
     torch.manual_seed(0)
     return CrossAxialThreeBranch(
-        ThreeBranchConfig(n_classes=6, learn_beta=False, bias=False)
+        ThreeBranchConfig(n_classes=6, learn_beta=False, bias=False, share_conv=False)
     )
 
 

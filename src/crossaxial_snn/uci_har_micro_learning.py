@@ -272,7 +272,7 @@ def _occupancy(window: np.ndarray, gain: float) -> tuple[torch.Tensor, torch.Ten
 
 def _fresh_model(snapshot: dict[str, torch.Tensor]) -> CrossAxialThreeBranch:
     model = CrossAxialThreeBranch(
-        ThreeBranchConfig(n_classes=6, learn_beta=False, bias=False)
+        ThreeBranchConfig(n_classes=6, learn_beta=False, bias=False, share_conv=False)
     )
     model.load_state_dict(snapshot)
     return model
@@ -281,7 +281,7 @@ def _fresh_model(snapshot: dict[str, torch.Tensor]) -> CrossAxialThreeBranch:
 def _initial_snapshot() -> dict[str, torch.Tensor]:
     torch.manual_seed(MICRO_SEED)
     model = CrossAxialThreeBranch(
-        ThreeBranchConfig(n_classes=6, learn_beta=False, bias=False)
+        ThreeBranchConfig(n_classes=6, learn_beta=False, bias=False, share_conv=False)
     )
     return clone_state_dict(model.state_dict())
 

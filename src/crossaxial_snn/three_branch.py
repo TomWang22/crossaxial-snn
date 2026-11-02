@@ -2,8 +2,12 @@
 
 October 5 proposal requirements implemented here
 -----------------------------------------------
-- One convolutional LIF branch each for the XY, YZ, and XZ event frames.
-- Branches do not share convolutional weights or membrane state.
+- One convolutional LIF path each for the XY, YZ, and XZ event frames.
+- Default ``share_conv=True``: ONE shared ``Conv2d`` weight tensor applied to
+  all three planes (weight sharing across planes, not a 3-channel convolution).
+  Independent LIF membrane state is kept per plane.
+- Legacy ``share_conv=False``: three unshared ``Conv2d`` modules (UCI HAR
+  Stage-A checkpoints).
 - Branch representations are concatenated.
 - A final linear layer maps the joined vector to K activity logits.
 
@@ -144,11 +148,15 @@ def temporal_spike_bins(pooled: torch.Tensor, n_bins: int) -> torch.Tensor:
 
 @dataclass(frozen=True)
 class ThreeBranchConfig:
-    """Hyperparameters for the synthetic three-branch prototype.
+    """Hyperparameters for the three-plane Conv+LIF classifier.
 
     ``n_classes`` is K, supplied by the caller. ``learn_beta`` defaults to
     False so a wiring test is not mistaken for learned leak. ``spatial_pool``
     is the sum-pool grid ``(Ph, Pw)``.
+
+    ``share_conv=True`` (default): one shared ``Conv2d`` applied to XY, YZ, and
+    XZ with independent LIF membranes. ``share_conv=False``: legacy three
+    unshared convolutions (UCI HAR Stage-A checkpoint layout).
     """
 
     in_channels: int = 1
@@ -164,6 +172,7 @@ class ThreeBranchConfig:
     spatial_pool: Tuple[int, int] = (4, 4)
     n_temporal_bins: int = 4
     n_classes: int = 4
+    share_conv: bool = True
 
     def __post_init__(self) -> None:
         pool_h, pool_w = self.spatial_pool
@@ -223,30 +232,102 @@ class ThreeBranchOutput:
     mem: torch.Tensor
 
 
-class PlaneConvLIF(nn.Module):
-    """One plane: Conv2d then ``snn.Leaky``, with its own weights and membrane.
+def _make_conv(config: ThreeBranchConfig) -> nn.Conv2d:
+    return nn.Conv2d(
+        in_channels=config.in_channels,
+        out_channels=config.out_channels,
+        kernel_size=config.kernel_size,
+        stride=config.stride,
+        padding=config.padding,
+        bias=config.bias,
+    )
 
-    Membrane is zero at the start of ``forward`` and is carried across the
-    ``T`` steps of that call only.
-    """
+
+def _make_lif(config: ThreeBranchConfig) -> snn.Leaky:
+    return snn.Leaky(
+        beta=config.beta,
+        threshold=config.threshold,
+        learn_beta=config.learn_beta,
+        reset_mechanism=config.reset_mechanism,
+    )
+
+
+class PlaneLIF(nn.Module):
+    """LIF membrane for one plane. Convolution is supplied externally when shared."""
 
     def __init__(self, config: ThreeBranchConfig) -> None:
         super().__init__()
         self.config = config
-        self.conv = nn.Conv2d(
-            in_channels=config.in_channels,
-            out_channels=config.out_channels,
-            kernel_size=config.kernel_size,
-            stride=config.stride,
-            padding=config.padding,
-            bias=config.bias,
-        )
-        self.lif = snn.Leaky(
-            beta=config.beta,
-            threshold=config.threshold,
-            learn_beta=config.learn_beta,
-            reset_mechanism=config.reset_mechanism,
-        )
+        self.lif = _make_lif(config)
+
+    def forward_currents(
+        self, currents: torch.Tensor
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        """Run LIF on ``(B, T, C, H, W)`` pre-convolution currents."""
+        if currents.ndim != 5:
+            raise ValueError(
+                f"currents must be (B, T, C, H, W); got {tuple(currents.shape)}"
+            )
+        spike_steps = []
+        mem_steps = []
+        mem: Optional[torch.Tensor] = None
+        for t in range(currents.size(1)):
+            if mem is None:
+                mem = torch.zeros_like(currents[:, t])
+            spk, mem = self.lif(currents[:, t], mem)
+            spike_steps.append(spk)
+            mem_steps.append(mem)
+        return torch.stack(spike_steps, dim=1), torch.stack(mem_steps, dim=1)
+
+    def forward_bins_from_currents(
+        self, currents: torch.Tensor
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        cfg = self.config
+        pool_h, pool_w = cfg.spatial_pool
+        time_steps = currents.size(1)
+        bin_of = temporal_bin_index(time_steps, cfg.n_temporal_bins)
+        grouped: list[list[torch.Tensor]] = [[] for _ in range(cfg.n_temporal_bins)]
+        spike_count = torch.zeros(currents.shape[0], device=currents.device, dtype=torch.float32)
+        active: Optional[torch.Tensor] = None
+        mem: Optional[torch.Tensor] = None
+        for t in range(time_steps):
+            if mem is None:
+                mem = torch.zeros_like(currents[:, t])
+            spk, mem = self.lif(currents[:, t], mem)
+            height, width = spk.shape[-2:]
+            if pool_h > height or pool_w > width:
+                raise ValueError(
+                    f"spatial_pool {(pool_h, pool_w)} exceeds conv map {(height, width)}"
+                )
+            grouped[bin_of[t]].append(spike_sum_pool(spk, pool_h, pool_w))
+            spike_count = spike_count + spk.detach().sum(dim=(1, 2, 3))
+            fired = spk.detach() > 0
+            if active is None:
+                active = fired.clone()
+            else:
+                active.logical_or_(fired)
+        bins: list[torch.Tensor] = []
+        template = next(group[0] for group in grouped if group)
+        for group in grouped:
+            if group:
+                bins.append(torch.stack(group, dim=0).sum(dim=0))
+            else:
+                bins.append(template.new_zeros(template.shape))
+        if active is None:
+            active_count = torch.zeros(currents.shape[0], device=currents.device, dtype=torch.float32)
+        else:
+            active_count = active.sum(dim=(1, 2, 3)).to(dtype=torch.float32)
+        return torch.stack(bins, dim=1), spike_count, active_count
+
+
+class PlaneConvLIF(nn.Module):
+    """Legacy one-plane Conv2d + LIF with unshared convolutional weights."""
+
+    def __init__(self, config: ThreeBranchConfig) -> None:
+        super().__init__()
+        self.config = config
+        self.conv = _make_conv(config)
+        self.lif = _make_lif(config)
 
     def forward(self, frames: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         if frames.ndim != 5:
@@ -272,13 +353,6 @@ class PlaneConvLIF(nn.Module):
     def forward_bins(
         self, frames: torch.Tensor
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Pool and bin spikes inside the timestep loop.
-
-        Returns bin sums ``(B, n_bins, C, Ph, Pw)``, a detached spike count
-        ``(B,)``, and a detached active-unit count ``(B,)``. The membrane
-        starts at zero and is not detached between timesteps. Bin sums are
-        out-of-place. The active-unit count is a detached running OR.
-        """
         if frames.ndim != 5:
             raise ValueError(
                 f"frames must be (B, T, C, H, W); got {tuple(frames.shape)}"
@@ -334,14 +408,25 @@ class PlaneConvLIF(nn.Module):
 
 
 class CrossAxialThreeBranch(nn.Module):
-    """XY, YZ, and XZ branches, sum-pool, temporal bins, concat, linear head."""
+    """XY, YZ, and XZ planes with shared or unshared Conv2d, then LIF and readout.
+
+    Shared mode applies one ``Conv2d`` weight set to each plane's frames. That is
+    weight sharing across planes, not a single convolution with three input
+    channels. Each plane still has its own LIF membrane state.
+    """
 
     def __init__(self, config: Optional[ThreeBranchConfig] = None) -> None:
         super().__init__()
         self.config = config or ThreeBranchConfig()
-        self.xy = PlaneConvLIF(self.config)
-        self.yz = PlaneConvLIF(self.config)
-        self.xz = PlaneConvLIF(self.config)
+        if self.config.share_conv:
+            self.conv = _make_conv(self.config)
+            self.xy = PlaneLIF(self.config)
+            self.yz = PlaneLIF(self.config)
+            self.xz = PlaneLIF(self.config)
+        else:
+            self.xy = PlaneConvLIF(self.config)
+            self.yz = PlaneConvLIF(self.config)
+            self.xz = PlaneConvLIF(self.config)
         self.readout = nn.Linear(self.feature_count(), self.config.n_classes)
 
     def feature_count(self) -> int:
@@ -350,6 +435,10 @@ class CrossAxialThreeBranch(nn.Module):
         return readout_feature_count(
             3, cfg.n_temporal_bins, cfg.out_channels, pool_h, pool_w
         )
+
+    def _plane_currents(self, frames: torch.Tensor) -> torch.Tensor:
+        steps = [self.conv(frames[:, t]) for t in range(frames.size(1))]
+        return torch.stack(steps, dim=1)
 
     def forward(
         self,
@@ -366,22 +455,45 @@ class CrossAxialThreeBranch(nn.Module):
         plane_mem = []
         plane_bins = []
         pool_h, pool_w = self.config.spatial_pool
-        for branch, frames in ((self.xy, xy), (self.yz, yz), (self.xz, xz)):
-            spikes, mem = branch(frames)
-            height, width = spikes.shape[-2:]
-            if pool_h > height or pool_w > width:
-                raise ValueError(
-                    f"spatial_pool {(pool_h, pool_w)} exceeds conv map {(height, width)}"
-                )
-            pooled_steps = [
-                spike_sum_pool(spikes[:, t], pool_h, pool_w)
-                for t in range(spikes.size(1))
-            ]
-            pooled = torch.stack(pooled_steps, dim=1)
-            bins = temporal_spike_bins(pooled, self.config.n_temporal_bins)
-            plane_spikes.append(spikes)
-            plane_mem.append(mem)
-            plane_bins.append(bins)
+        if self.config.share_conv:
+            plane_iter = (
+                (self.xy, self._plane_currents(xy)),
+                (self.yz, self._plane_currents(yz)),
+                (self.xz, self._plane_currents(xz)),
+            )
+            for plane, currents in plane_iter:
+                spikes, mem = plane.forward_currents(currents)
+                height, width = spikes.shape[-2:]
+                if pool_h > height or pool_w > width:
+                    raise ValueError(
+                        f"spatial_pool {(pool_h, pool_w)} exceeds conv map {(height, width)}"
+                    )
+                pooled_steps = [
+                    spike_sum_pool(spikes[:, t], pool_h, pool_w)
+                    for t in range(spikes.size(1))
+                ]
+                pooled = torch.stack(pooled_steps, dim=1)
+                bins = temporal_spike_bins(pooled, self.config.n_temporal_bins)
+                plane_spikes.append(spikes)
+                plane_mem.append(mem)
+                plane_bins.append(bins)
+        else:
+            for branch, frames in ((self.xy, xy), (self.yz, yz), (self.xz, xz)):
+                spikes, mem = branch(frames)
+                height, width = spikes.shape[-2:]
+                if pool_h > height or pool_w > width:
+                    raise ValueError(
+                        f"spatial_pool {(pool_h, pool_w)} exceeds conv map {(height, width)}"
+                    )
+                pooled_steps = [
+                    spike_sum_pool(spikes[:, t], pool_h, pool_w)
+                    for t in range(spikes.size(1))
+                ]
+                pooled = torch.stack(pooled_steps, dim=1)
+                bins = temporal_spike_bins(pooled, self.config.n_temporal_bins)
+                plane_spikes.append(spikes)
+                plane_mem.append(mem)
+                plane_bins.append(bins)
 
         spikes_out = torch.stack(plane_spikes, dim=1)
         mem_out = torch.stack(plane_mem, dim=1)
@@ -395,6 +507,51 @@ class CrossAxialThreeBranch(nn.Module):
             spikes=spikes_out,
             mem=mem_out,
         )
+
+    def forward_spike_timeseries(
+        self,
+        xy: torch.Tensor,
+        yz: torch.Tensor,
+        xz: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Return per-timestep spike counts and a fired-neuron OR mask.
+
+        Avoids materializing full ``(B,3,T,C,H,W)`` spike stacks (needed for
+        long PAMAP2 windows). Counts are ``(B, 3, T)``. The fired mask is
+        ``(B, 3, C, H, W)`` boolean (OR over time). Logits are not returned.
+        """
+        if xy.shape != yz.shape or xy.shape != xz.shape:
+            raise ValueError(
+                "XY, YZ, and XZ frames must share a shape; "
+                f"got {tuple(xy.shape)}, {tuple(yz.shape)}, {tuple(xz.shape)}"
+            )
+        batch, time_steps = xy.shape[0], xy.shape[1]
+        counts = xy.new_zeros((batch, 3, time_steps))
+        fired: list[Optional[torch.Tensor]] = [None, None, None]
+        planes = ((0, self.xy, xy), (1, self.yz, yz), (2, self.xz, xz))
+        for plane_i, plane_mod, frames in planes:
+            mem: Optional[torch.Tensor] = None
+            active: Optional[torch.Tensor] = None
+            for t in range(time_steps):
+                if self.config.share_conv:
+                    current = self.conv(frames[:, t])
+                    if mem is None:
+                        mem = torch.zeros_like(current)
+                    spk, mem = plane_mod.lif(current, mem)
+                else:
+                    current = plane_mod.conv(frames[:, t])
+                    if mem is None:
+                        mem = torch.zeros_like(current)
+                    spk, mem = plane_mod.lif(current, mem)
+                counts[:, plane_i, t] = spk.detach().sum(dim=(1, 2, 3))
+                hit = spk.detach() > 0
+                if active is None:
+                    active = hit.clone()
+                else:
+                    active.logical_or_(hit)
+            fired[plane_i] = active
+        assert fired[0] is not None and fired[1] is not None and fired[2] is not None
+        return counts, torch.stack(fired, dim=1)
 
     def forward_train(
         self,
@@ -411,11 +568,19 @@ class CrossAxialThreeBranch(nn.Module):
         plane_bins = []
         plane_counts = []
         plane_active = []
-        for branch, frames in ((self.xy, xy), (self.yz, yz), (self.xz, xz)):
-            bins, count, active = branch.forward_bins(frames)
-            plane_bins.append(bins)
-            plane_counts.append(count)
-            plane_active.append(active)
+        if self.config.share_conv:
+            for plane, frames in ((self.xy, xy), (self.yz, yz), (self.xz, xz)):
+                currents = self._plane_currents(frames)
+                bins, count, active = plane.forward_bins_from_currents(currents)
+                plane_bins.append(bins)
+                plane_counts.append(count)
+                plane_active.append(active)
+        else:
+            for branch, frames in ((self.xy, xy), (self.yz, yz), (self.xz, xz)):
+                bins, count, active = branch.forward_bins(frames)
+                plane_bins.append(bins)
+                plane_counts.append(count)
+                plane_active.append(active)
         branch_bins = torch.stack(plane_bins, dim=1)
         features = branch_bins.flatten(start_dim=1)
         logits = self.readout(features)

@@ -47,7 +47,7 @@
   <p>The same 128 vectors are then drawn as three coordinate paths. Sample <em>t</em> is the point (X(<em>t</em>), Y(<em>t</em>), Z(<em>t</em>)). XY keeps (X, Y), YZ keeps (Y, Z), and XZ keeps (X, Z), all at that same <em>t</em>. Figure 2 shows those paths in acceleration space. It is not the path of the phone through the room. The top row uses the encoder’s ±2.5 g domain. The bottom row only zooms the same samples. The first sample is marked at <em>t</em> = 0 and the last at <em>t</em> = 127.</p>
 
   <figure class="figure fig2">
-    <img src="../figures/figure_02_continuous_phase_space.png" alt="XY, YZ, and XZ acceleration-coordinate paths for the same walking window. Top row spans −2.5 g to +2.5 g. Bottom row zooms to the samples.">
+    <img src="../../figures/figure_02_continuous_phase_space.png" alt="XY, YZ, and XZ acceleration-coordinate paths for the same walking window. Top row spans −2.5 g to +2.5 g. Bottom row zooms to the samples.">
     <figcaption class="caption">Figure 2. Acceleration-coordinate paths for the same window, in g. The top row is the encoder domain. The bottom row is a display zoom, not the pixel grid. Neither row is a raster or a spike train.</figcaption>
   </figure>
 </section>
@@ -90,7 +90,7 @@
   </ol>
 
   <figure class="figure fig6">
-    <img src="../figures/figure_06_snn_diagram.png" alt="Block diagram from encoder events through binary occupancy, gain, three unshared Leaky branches, pooling, and six logits.">
+    <img src="../../figures/figure_06_snn_diagram.png" alt="Block diagram from encoder events through binary occupancy, gain, three unshared Leaky branches, pooling, and six logits.">
     <figcaption class="caption">Figure 6. The executed network. Beta is fixed. The diagram is the code path, not a scored forward pass and not an energy measurement.</figcaption>
   </figure>
 
@@ -116,12 +116,12 @@
   <p>The table rounds the frozen equal-subject means. Trajectory accuracy is higher for 26 of 28 subjects. Subject 14 is correct on 110 trajectory windows and 119 delta windows. Subject 28 is correct on 139 trajectory windows and 151 delta windows. Both folds stay in the mean. The trajectory system also emits many more raw events, and the network fires more spikes. Raw events, occupied cells, and SNN spikes are different counts.</p>
 
   <figure class="figure fig7">
-    <img src="../figures/figure_07_paired_accuracy.png" alt="Held-out accuracy for subjects 2 through 29. Subjects 14 and 28 are marked where delta is ahead.">
+    <img src="../../figures/figure_07_paired_accuracy.png" alt="Held-out accuracy for subjects 2 through 29. Subjects 14 and 28 are marked where delta is ahead.">
     <figcaption class="caption">Figure 7. Accuracy for each held-out subject from 2 through 29. Subjects 14 and 28 are the two folds where delta is ahead. Subject 1 is not in this plot.</figcaption>
   </figure>
 
   <figure class="figure fig8">
-    <img src="../figures/figure_08_events_and_accuracy.png" alt="Raw encoder events per window by subject, and accuracy against raw events per window.">
+    <img src="../../figures/figure_08_events_and_accuracy.png" alt="Raw encoder events per window by subject, and accuracy against raw events per window.">
     <figcaption class="caption">Figure 8. Raw encoder events per window, not occupied cells and not SNN spikes. Trajectory emits more events on every subject. The right panel describes the saved points. It is not an energy measurement.</figcaption>
   </figure>
 </section>
@@ -129,7 +129,7 @@
 <section class="sheet">
   <h2>Findings from the completed study</h2>
   <figure class="figure fig9">
-    <img src="../figures/figure_09_class_recall.png" alt="Equal-subject mean recall for six activities, trajectory and delta.">
+    <img src="../../figures/figure_09_class_recall.png" alt="Equal-subject mean recall for six activities, trajectory and delta.">
     <figcaption class="caption">Figure 9. Equal-subject mean recall from the saved confusion matrices. Sitting is weak for both. Delta recall of sitting and of standing is near zero. Walking upstairs is weaker for delta. Laying is delta’s strongest class.</figcaption>
   </figure>
   <ol class="findings">

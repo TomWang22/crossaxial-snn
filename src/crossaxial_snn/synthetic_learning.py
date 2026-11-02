@@ -126,6 +126,7 @@ def build_synthetic_model(config: SyntheticLearnConfig) -> CrossAxialThreeBranch
             n_classes=2,
             learn_beta=config.learn_beta,
             bias=False,
+            share_conv=False,
         )
     )
     with torch.no_grad():

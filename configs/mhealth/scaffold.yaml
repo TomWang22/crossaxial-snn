@@ -1,0 +1,25 @@
+# MHEALTH scaffold only — data not present; no runs claimed.
+# Exclusive paths: data/raw/mhealth, configs/mhealth, outputs/mhealth, docs/mhealth.
+dataset: mhealth
+owner: sergey
+status: scaffold
+paths:
+  raw: data/raw/mhealth
+  config: configs/mhealth
+  docs: docs/mhealth
+  outputs: outputs/mhealth
+  verification: outputs/mhealth/verification
+  experiments: outputs/mhealth/experiments
+sensor:
+  location: chest
+  stream: acc
+window:
+  duration_s: 10.0
+  hop_s: 5.0
+model:
+  share_conv: true
+  n_classes: null  # set after label inventory
+  reuse_shared_package: true  # import crossaxial_snn; do not copy
+notes: >
+  Populate data/raw/mhealth/ before implementing the real loader.
+  Do not invent scores or windows. Do not write into outputs/pamap2 or UCI trees.

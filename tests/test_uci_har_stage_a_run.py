@@ -639,6 +639,7 @@ def test_membrane_is_cleared_after_each_window_and_not_during_it() -> None:
             n_classes=6,
             learn_beta=False,
             bias=False,
+            share_conv=False,
         )
     )
     with torch.no_grad():
@@ -1205,6 +1206,7 @@ def test_full_window_recurrence_and_frozen_artifacts_stay_unchanged(tmp_path: Pa
             n_classes=6,
             learn_beta=False,
             bias=False,
+            share_conv=False,
         )
     )
     frame = torch.rand(1, 128, 1, 4, 4)

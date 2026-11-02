@@ -507,6 +507,7 @@ def test_membrane_graph_is_cleared_after_the_step_and_not_during_the_window() ->
             n_classes=6,
             learn_beta=False,
             bias=False,
+            share_conv=False,
         )
     )
     with torch.no_grad():

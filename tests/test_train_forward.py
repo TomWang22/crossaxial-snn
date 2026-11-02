@@ -33,12 +33,16 @@ def _point_model(**overrides: object) -> CrossAxialThreeBranch:
         spatial_pool=(1, 1),
         n_temporal_bins=4,
         n_classes=3,
+        share_conv=True,
     )
     data = {**cfg.__dict__, **overrides}
     model = CrossAxialThreeBranch(ThreeBranchConfig(**data))
     with torch.no_grad():
-        for branch in (model.xy, model.yz, model.xz):
-            branch.conv.weight.fill_(0.6)
+        if model.config.share_conv:
+            model.conv.weight.fill_(0.6)
+        else:
+            for branch in (model.xy, model.yz, model.xz):
+                branch.conv.weight.fill_(0.6)
     return model
 
 
@@ -102,12 +106,9 @@ def test_diagnostic_scale_4_produces_spikes_and_matching_gradients() -> None:
     assert float(reference_model.readout.weight.grad.abs().sum()) > 0.0
     _assert_close(training_model.readout.weight.grad, reference_model.readout.weight.grad)
     _assert_close(training_model.readout.bias.grad, reference_model.readout.bias.grad)
-    for left, right in (
-        (training_model.xy, reference_model.xy),
-        (training_model.yz, reference_model.yz),
-        (training_model.xz, reference_model.xz),
-    ):
-        _assert_close(left.conv.weight.grad, right.conv.weight.grad)
+    assert training_model.conv.weight.grad is not None
+    assert reference_model.conv.weight.grad is not None
+    _assert_close(training_model.conv.weight.grad, reference_model.conv.weight.grad)
     early = reference_in.grad[:, 0]
     assert float(early.abs().sum()) > 0.0
     _assert_close(training_in.grad, reference_in.grad)
@@ -132,7 +133,9 @@ def test_learnable_beta_gradients_match() -> None:
         assert right.lif.beta.grad is not None
         assert float(right.lif.beta.grad.abs().sum()) > 0.0
         _assert_close(left.lif.beta.grad, right.lif.beta.grad)
-        _assert_close(left.conv.weight.grad, right.conv.weight.grad)
+    assert training_model.conv.weight.grad is not None
+    assert reference_model.conv.weight.grad is not None
+    _assert_close(training_model.conv.weight.grad, reference_model.conv.weight.grad)
 
 
 def test_membrane_resets_between_consecutive_windows() -> None:

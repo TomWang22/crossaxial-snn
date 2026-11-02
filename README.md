@@ -1,101 +1,90 @@
-# Cross-Axial Trajectory Encoding of Accelerometer Signals for Spiking Neural Networks (CS691WM)
+# Cross-Axial SNN
 
-Current status, 30 October 2026. Stage A is complete for held-out subjects 2–29. Subject 1 remains protected validation. Subject 30 remains sealed and has no result. The paragraph below is the earlier repository description and is kept as history. The executed study is specified in `docs/uci_har_stage_a_subject_held_out_protocol.md`, recorded in `docs/uci_har_stage_a_completion.md`, and reported in `docs/uci_har_stage_a_paper_draft.md`. Whether subject 30 is ever scored is still unresolved in `docs/uci_har_subject30_holdout_plan.md`.
+One Git repository, **shared** trajectory encoder / occupancy / shared-weight
+Conv2d+LIF core, and **two active dataset tracks** plus an archived UCI HAR pilot.
 
-Cross-axial trajectory **encoder**, **event→frame adapter**, an **XY-only
-Conv2d+LIF smoke branch**, a **synthetic three-branch forward pass**, a
-**two-class synthetic learning loop**, a **short encoder-pipeline check
-on synthetic accelerometer readings**, and a **spiking-activity diagnostic**
-are implemented. A **UCI HAR dataset-240 loader** reads the released
-128-sample total-acceleration windows. It does not train, and
-activity-recognition results are **not** implemented. The one-split pilot
-in `docs/uci_har_pilot.md` has not been run.
+| Track | Owner | Status |
+|-------|--------|--------|
+| **PAMAP2** | Tom | Loader + local verification complete; full training **not** started |
+| **MHEALTH** | Sergey | Scaffold (data not present) |
+| **UCI HAR Week 1 / Stage A** | Pilot (historical) | Frozen; archived report + checkpoints |
 
-## Layout
+Encoder mapping stays **`G_MAX=2.5`**, 224×224. PAMAP2 raw accel is **m/s² → g**
+(`/ 9.80665`) before encode. Shared Conv2d (`share_conv=True`) is the default;
+UCI checkpoints load with `share_conv=False`.
 
-| Component | Location |
-| --- | --- |
-| Encoder | `src/crossaxial_snn/encoder.py` |
-| Event → occupancy frames | `src/crossaxial_snn/events_to_frames.py` |
-| XY Conv2d + LIF smoke | `src/crossaxial_snn/conv_lif_branch.py` |
-| Three-branch synthetic forward pass | `src/crossaxial_snn/three_branch.py` |
-| Synthetic two-class learning loop | `src/crossaxial_snn/synthetic_learning.py` |
-| Encoder-pipeline synthetic check | `src/crossaxial_snn/encoder_pipeline.py` |
-| Spiking-activity diagnostic | `src/crossaxial_snn/spike_activity.py` |
-| UCI HAR total-acceleration loader | `src/crossaxial_snn/uci_har.py` |
-| UCI HAR one-split pilot rules | `src/crossaxial_snn/uci_har_pilot.py`, `docs/uci_har_pilot.md` |
-| Datasets | `data/raw/`, `data/processed/` (archives stay out of Git) |
-| Encoder demo notebook | `notebooks/encoder_demo.ipynb` |
-| Conv+LIF smoke notebook | `notebooks/conv_lif_smoke_demo.ipynb` |
-| Three-branch synthetic notebook | `notebooks/three_branch_synthetic_demo.ipynb` |
-| Synthetic learning notebook | `notebooks/synthetic_learning_demo.ipynb` |
-| Encoder-pipeline notebook | `notebooks/encoder_pipeline_demo.ipynb` |
-| Spiking-activity notebook | `notebooks/spike_activity_demo.ipynb` |
-| Experiment outputs | `outputs/figures/`, `outputs/events/`, `outputs/checkpoints/`, `outputs/results/` |
-| Design docs / notes | `docs/` |
-| Report draft | `report/` |
+## Two-track layout
 
-## Local install
+```text
+configs/{pamap2,mhealth}/
+data/raw/{pamap2,mhealth}/
+docs/{pamap2,mhealth}/     + docs/archive/uci_har_week1/
+outputs/{pamap2,mhealth}/  + outputs/uci_har_pilot/ (pointer to frozen Stage A)
+src/crossaxial_snn/         shared encoder, three_branch, spike_metrics, viz, paths
+src/crossaxial_snn/datasets/{pamap2,mhealth}.py
+scripts/verify_pamap2_window.py | scripts/mhealth_status.py
+tests/test_pamap2.py | test_mhealth_scaffold.py | test_track_paths.py | test_uci_har*.py
+```
 
-Requires Python ≥ 3.10.
+Track output roots are exclusive. Helpers in `crossaxial_snn.paths` refuse
+cross-track writes (PAMAP2 ↛ MHEALTH / UCI Stage A, and vice versa).
+
+## How to run (local)
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev,snn]"   # pin numpy<2 if needed for your torch build
 ```
 
-Optional SNN stack (PyTorch + snnTorch) for the Conv+LIF smoke branch:
+**Tom — PAMAP2**
 
 ```bash
-pip install -e ".[dev,snn]"
+python scripts/setup_pamap2.py
+python scripts/verify_pamap2_window.py
+pytest tests/test_pamap2.py tests/test_three_branch.py tests/test_track_paths.py -q
 ```
 
-## Fresh Google Colab
+Docs: [`docs/pamap2/README.md`](docs/pamap2/README.md). Protocol approval is
+required before full subject-held-out training.
 
-This tree may not be on GitHub yet. From a **fresh Colab** runtime:
+**Sergey — MHEALTH**
 
-1. Upload the project folder (or mount Google Drive) so `pyproject.toml` is on disk.
-2. Install editable from that path:
+```bash
+# Place recordings under data/raw/mhealth/ when available
+python scripts/mhealth_status.py
+pytest tests/test_mhealth_scaffold.py tests/test_track_paths.py -q
+```
+
+Docs: [`docs/mhealth/README.md`](docs/mhealth/README.md). No fabricated data or scores.
+
+**UCI HAR pilot (read-only reproducibility)**
+
+Archived report: `docs/archive/uci_har_week1/`. Stage-A checkpoints remain under
+`outputs/checkpoints/stage_a/` (see `outputs/uci_har_pilot/README.md`).
+
+## Shared quick start
 
 ```python
-import os
-os.chdir("/content/crossaxial-snn")  # or your uploaded / Drive path to the repo root
-!pip install -e ".[dev]"
+import numpy as np
+from crossaxial_snn import encode_window, events_to_occupancy_frames
+from crossaxial_snn.three_branch import CrossAxialThreeBranch, ThreeBranchConfig
+
+accel = np.zeros((16, 3))  # (T, 3) in g
+events = encode_window(accel)
+xy, yz, xz = events_to_occupancy_frames(events, t_len=16)
+model = CrossAxialThreeBranch(ThreeBranchConfig(n_classes=12, share_conv=True))
 ```
 
-For the Conv+LIF smoke notebook, use `.[snn]` (or `.[dev,snn]`):
+## Docs index
 
-```python
-!pip install -e ".[snn]"
-```
-
-3. Open `notebooks/encoder_demo.ipynb` or `notebooks/conv_lif_smoke_demo.ipynb` and Runtime → Run all (the first code cell also auto-installs if the package is missing).
-
-If / when the repo is on GitHub:
-
-```python
-!git clone <repo-url> crossaxial-snn
-%cd crossaxial-snn
-!pip install -e ".[dev]"
-# or: pip install -e ".[snn]"
-```
+- [`docs/overview.md`](docs/overview.md) — project overview
+- [`docs/architecture_shared_conv.md`](docs/architecture_shared_conv.md) — shared Conv
+- [`docs/migration_summary.md`](docs/migration_summary.md) — what reused / changed / pending
+- [`docs/pamap2/experimental_protocol_v1.md`](docs/pamap2/experimental_protocol_v1.md) — training gate
 
 ## Development
 
 ```bash
 pytest -q
-# or without editable install:
-PYTHONPATH=src pytest -q
-```
-
-## Encoder + adapter quick start
-
-```python
-import numpy as np
-from crossaxial_snn import encode_window, events_to_occupancy_frames
-
-accel = np.zeros((16, 3))  # (T, 3) in g; columns X, Y, Z
-events = encode_window(accel)  # structured array: t, x, y, plane, p
-xy, yz, xz = events_to_occupancy_frames(events, t_len=16)  # each (T, 1, H, W)
+# or: PYTHONPATH=src pytest -q
 ```

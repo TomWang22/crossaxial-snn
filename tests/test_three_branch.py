@@ -35,14 +35,18 @@ def _point_model(**overrides: object) -> CrossAxialThreeBranch:
         spatial_pool=(1, 1),
         n_temporal_bins=4,
         n_classes=3,
+        share_conv=True,
     )
     # Overrides replace fields on a fresh config so tests can flip learn_beta / K.
     data = {**cfg.__dict__, **overrides}
     model = CrossAxialThreeBranch(ThreeBranchConfig(**data))
     model.eval()
     with torch.no_grad():
-        for branch in (model.xy, model.yz, model.xz):
-            branch.conv.weight.fill_(0.6)
+        if model.config.share_conv:
+            model.conv.weight.fill_(0.6)
+        else:
+            for branch in (model.xy, model.yz, model.xz):
+                branch.conv.weight.fill_(0.6)
     return model
 
 
@@ -57,10 +61,45 @@ def _zeros_like_frames(frames: torch.Tensor) -> torch.Tensor:
     return torch.zeros_like(frames)
 
 
-def test_branch_separation_independent_weights() -> None:
-    """A weight change on one plane leaves the other two bin vectors unchanged."""
+def test_shared_conv_single_parameter_set() -> None:
+    model = CrossAxialThreeBranch(ThreeBranchConfig(share_conv=True, n_classes=3))
+    conv_params = [name for name, _ in model.named_parameters() if ".conv." in name or name.startswith("conv.")]
+    assert conv_params == ["conv.weight"]
+    assert not hasattr(model.xy, "conv")
+    assert not hasattr(model.yz, "conv")
+    assert not hasattr(model.xz, "conv")
+
+
+def test_shared_conv_receives_gradients_from_all_planes() -> None:
+    model = _point_model(share_conv=True)
+    model.train()
+    frames = _pair_frames({0, 1, 2, 3})
+    zeros = _zeros_like_frames(frames)
+    out = model(frames, zeros, frames)
+    loss = out.logits.sum()
+    loss.backward()
+    assert model.conv.weight.grad is not None
+    assert torch.isfinite(model.conv.weight.grad).all()
+    assert float(model.conv.weight.grad.abs().sum()) > 0.0
+
+
+def test_independent_membranes_with_shared_conv() -> None:
+    """XY activity does not appear in YZ/XZ membranes when those planes are blank."""
+    model = _point_model(share_conv=True)
+    frames = _pair_frames({0, 1, 2, 3})
+    zeros = _zeros_like_frames(frames)
+    out = model(frames, zeros, zeros)
+    assert out.spikes[:, 0].sum() > 0
+    assert float(out.spikes[:, 1].sum()) == 0.0
+    assert float(out.spikes[:, 2].sum()) == 0.0
+    assert float(out.mem[:, 1].abs().sum()) == 0.0
+    assert float(out.mem[:, 2].abs().sum()) == 0.0
+
+
+def test_legacy_unshared_weights_still_separate() -> None:
+    """share_conv=False keeps UCI-style independent Conv2d modules."""
     frames = _pair_frames({0, 1})
-    model = _point_model()
+    model = _point_model(share_conv=False)
     with torch.no_grad():
         model.yz.conv.weight.zero_()
         model.xz.conv.weight.zero_()
@@ -194,6 +233,7 @@ def test_backward_conv_and_learnable_beta_receive_gradients() -> None:
             spatial_pool=(1, 1),
             n_temporal_bins=4,
             n_classes=3,
+            share_conv=True,
         )
     )
     model.train()
@@ -201,9 +241,9 @@ def test_backward_conv_and_learnable_beta_receive_gradients() -> None:
     frames[:, :, 0, 1, 1] = 1.0
     out = model(frames, frames, frames)
     out.logits.sum().backward()
+    assert model.conv.weight.grad is not None
+    assert model.conv.weight.grad.abs().sum() > 0
     for branch in (model.xy, model.yz, model.xz):
-        assert branch.conv.weight.grad is not None
-        assert branch.conv.weight.grad.abs().sum() > 0
         assert branch.lif.beta.grad is not None
         assert branch.lif.beta.grad.abs() > 0
 
@@ -222,3 +262,17 @@ def test_short_224_sequence_stride4_pool4() -> None:
     assert out.branch_bins.shape == (1, 3, 4, 8, 4, 4)
     assert out.features.shape == (1, 1536)
     assert out.logits.shape == (1, 6)
+
+
+def test_forward_spike_timeseries_matches_full_forward_totals() -> None:
+    model = _point_model(share_conv=True)
+    frames = _pair_frames({0, 1, 2, 3}, t_len=6)
+    zeros = _zeros_like_frames(frames)
+    with torch.no_grad():
+        full = model(frames, zeros, frames)
+        counts, fired = model.forward_spike_timeseries(frames, zeros, frames)
+    expected = full.spikes.sum(dim=(3, 4, 5))
+    assert torch.allclose(counts, expected)
+    assert float(counts[:, 1].sum()) == 0.0
+    assert fired.shape == full.spikes[:, :, 0].shape
+    assert bool((fired[:, 1] == False).all())  # noqa: E712

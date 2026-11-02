@@ -163,7 +163,7 @@ def build_encoder_pipeline_model(seed: int = 0) -> CrossAxialThreeBranch:
     """
     torch.manual_seed(seed)
     return CrossAxialThreeBranch(
-        ThreeBranchConfig(n_classes=2, learn_beta=False, bias=False)
+        ThreeBranchConfig(n_classes=2, learn_beta=False, bias=False, share_conv=False)
     )
 
 

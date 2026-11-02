@@ -40,6 +40,29 @@ data/raw/*
 data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+!data/raw/pamap2/
+!data/raw/pamap2/README.md
+!data/raw/mhealth/
+!data/raw/mhealth/README.md
+
+# PAMAP2 extracted binaries stay local
+data/raw/pamap2/PAMAP2_Dataset/
+
+# Dataset-track experiment outputs: keep README + .gitkeep; ignore run artifacts
+outputs/pamap2/**
+outputs/mhealth/**
+!outputs/pamap2/
+!outputs/mhealth/
+!outputs/pamap2/README.md
+!outputs/mhealth/README.md
+!outputs/pamap2/experiments/
+!outputs/mhealth/experiments/
+!outputs/pamap2/verification/
+!outputs/mhealth/verification/
+!outputs/pamap2/**/.gitkeep
+!outputs/mhealth/**/.gitkeep
+!outputs/uci_har_pilot/
+!outputs/uci_har_pilot/README.md
 
 # Experiment outputs (keep directory placeholders)
 outputs/figures/*
@@ -53,3 +76,12 @@ outputs/results/*
 
 # Generic: never ignore tracked placeholders
 !**/.gitkeep
+
+# PAMAP2 raw extract (large) + local extract helpers
+data/raw/pamap2/PAMAP2_Dataset/
+data/raw/pamap2/_PAMAP2_Dataset.zip
+data/raw/pamap2/readme_extracted.txt
+
+# Meeting-aid GIFs / local scratch under docs/meetings (*.gif already ignored globally)
+docs/meetings/*.gif
+docs/meetings/*.mp4

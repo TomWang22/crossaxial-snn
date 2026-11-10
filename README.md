@@ -6,7 +6,7 @@ Conv2d+LIF core, and **two active dataset tracks** plus an archived UCI HAR pilo
 | Track | Owner | Status |
 |-------|--------|--------|
 | **PAMAP2** | Tom | Loader + local verification complete; full training **not** started |
-| **MHEALTH** | Sergey | Scaffold (data not present) |
+| **MHEALTH** | Sergey | Three one-epoch SNN variants evaluated on development participant 9; best macro-F1 0.6349 |
 | **UCI HAR Week 1 / Stage A** | Pilot (historical) | Frozen; archived report + checkpoints |
 
 Encoder mapping stays **`G_MAX=2.5`**, 224×224. PAMAP2 raw accel is **m/s² → g**
@@ -52,7 +52,8 @@ required before full subject-held-out training.
 ```bash
 # Place recordings under data/raw/mhealth/ when available
 python scripts/mhealth_status.py
-pytest tests/test_mhealth_scaffold.py tests/test_track_paths.py -q
+python scripts/mhealth_status.py --inventory
+pytest tests/test_mhealth.py tests/test_mhealth_scaffold.py tests/test_track_paths.py -q
 ```
 
 Docs: [`docs/mhealth/README.md`](docs/mhealth/README.md). No fabricated data or scores.

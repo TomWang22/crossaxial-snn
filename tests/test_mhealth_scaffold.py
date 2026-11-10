@@ -1,6 +1,8 @@
-"""MHEALTH scaffold must fail honestly without data."""
+"""MHEALTH setup and path isolation."""
 
 from __future__ import annotations
+
+from pathlib import Path
 
 import pytest
 
@@ -13,12 +15,12 @@ from crossaxial_snn.datasets.mhealth import (
 from crossaxial_snn.paths import DatasetTrack, track_output_root
 
 
-def test_mhealth_missing_or_empty_raises():
+def test_mhealth_missing_or_empty_raises(tmp_path: Path):
     with pytest.raises(MHealthDataError):
-        load_mhealth()
-    # Root may exist as empty README folder.
+        load_mhealth(tmp_path / "missing")
+    (tmp_path / "README.txt").write_text("Dataset setup instructions")
     with pytest.raises(MHealthDataError):
-        resolve_mhealth_root()
+        resolve_mhealth_root(tmp_path)
 
 
 def test_mhealth_layout_exclusive_from_pamap2():

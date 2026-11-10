@@ -44,6 +44,7 @@ data/processed/*
 !data/raw/pamap2/README.md
 !data/raw/mhealth/
 !data/raw/mhealth/README.md
+data/raw/mhealth/MHEALTHDATASET/
 
 # PAMAP2 extracted binaries stay local
 data/raw/pamap2/PAMAP2_Dataset/

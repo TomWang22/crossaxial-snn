@@ -557,13 +557,13 @@ def _empty_fit_log(
 def _fit_window(
     model: nn.Module,
     optimizer: torch.optim.Adam,
-    frames: tuple[torch.Tensor, torch.Tensor, torch.Tensor],
+    frames: tuple[torch.Tensor, ...],
     label_index: int,
 ) -> float:
     """One full-window step. Membrane cleanup runs only after the step."""
     model.train()
     optimizer.zero_grad(set_to_none=True)
-    output = model.forward_train(frames[0], frames[1], frames[2])
+    output = model.forward_train(*frames)
     target = torch.tensor([label_index], dtype=torch.long)
     loss = nn.functional.cross_entropy(output.logits, target)
     if not torch.isfinite(loss):

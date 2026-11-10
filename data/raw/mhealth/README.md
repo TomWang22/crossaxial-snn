@@ -2,14 +2,15 @@
 
 Place the MHEALTH dataset files here.
 
-This repository currently has **no MHEALTH recordings**. The loader in
-`src/crossaxial_snn/datasets/mhealth.py` is a scaffold that raises a clear
-error until files are present.
+Recordings remain local and are excluded from Git. The raw loader is in
+`src/crossaxial_snn/datasets/mhealth.py`.
 
-Expected once installed: subject recording files (`.log` or `.txt`) under this
-directory or a documented subdirectory. Shared encoder / shared-Conv SNN code
+Expected files are `mHealth_subject1.log` through `mHealth_subject10.log`
+under this directory or `MHEALTHDATASET/`. Shared encoder / shared-Conv SNN code
 is reused from `crossaxial_snn` — do not copy those modules into an MHEALTH
 tree.
 
-No MHEALTH windows, scores, GIFs, or training runs are claimed until real data
-are dropped in and a protocol is written.
+Run `python scripts/mhealth_status.py --inventory` from the repository root
+to check all ten participants. See `docs/mhealth/methodology.md` for the
+raw right-forearm 50 Hz window protocol and `docs/mhealth/results.md` for
+the verified inventory and participant-held-out development scores.

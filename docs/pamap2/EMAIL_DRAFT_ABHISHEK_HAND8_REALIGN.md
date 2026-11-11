@@ -1,37 +1,35 @@
-# Draft email — Abhishek hand/8-class realign update
+# Draft email — Abhishek hand/8-class realign (PDF)
 
 **To:** Abhishek  
-**Subject:** PAMAP2 realign — wrist IMU, persistent pen, 8-class, pure windows (pre–5-fold)
+**Subject:** PAMAP2 realign update (PDF) — scores + “Raw Colab arm” clarified
 
-**Send:** attach `pamap2_abhishek_hand8_realign_bundle.zip` and paste body below.
+**Send:**
+1. Attach **`PAMAP2_hand8_realign_report.pdf`** (main report)  
+   Path: `docs/pamap2/PAMAP2_hand8_realign_report.pdf`  
+   (also under `outputs/pamap2/meetings/hand8_pure_realign/`)
+2. Optional: `pamap2_hand8_realign_pdf_attachments.zip` (PDF + support table + X/Y/Z PNGs)
+3. Optional separate: `pamap2_hand8_realign_gifs_only.zip` (GIFs only)
 
 ---
 
 Hi Abhishek,
 
-Following up on your notes — we realigned the PAMAP2 mainline before any 5-fold.
+Thanks — switching the main report to **PDF** (HTML dropped). GIFs are in a **separate zip** if you want them.
 
-Status vs your asks
-1) Wrist IMU — done. Default is now hand ±16 g (cols 4–6), matching your extractor.
-2) Disappearing “dot” — fixed. Encoder keeps a persistent pen tip at the gravity-inclusive coordinate every sample (including still). Standing/sitting/lying GIFs now stay lit (lit_frac = 1.0).
-3) “Sealed V_A” — that was only our label for the old frozen 1-layer shared-Conv chest run. Not used as the goal architecture going forward.
-4) Multiple conv layers — agreed; multi-layer shared Conv is next after this input stack is stable. Not claiming results from depth yet.
-5) “Raw Colab arm” — earlier matched CUDA run with raw_xyz (no radial-log) vs radial-log; preprocess A/B only.
-6) Classes — realigned to your activity_keep (8): lying, sitting, standing, walking, ascending stairs, descending stairs, vacuum cleaning, ironing. Dropped run / Nordic / cycle / rope from mainline.
-7) Encoder pseudocode — in the previous reply; still accurate, with the persistent-tip fix added.
-8) 30 Hz — resample helper is in place; full 30 Hz + deeper-Conv train is next on this realigned stack.
-Windows — pure 10 s windows only, as you confirmed. Manifest: 1869 pure hand windows across subjects 101–108 (subject 109 has no keep-list activities in Protocol for this cut).
+**Performance after the update**  
+There are **not yet meaningful scores** on the realigned stack (hand IMU, your 8-class keep-list, pure windows). We stopped the old chest/12-class run and only did a **3-step wiring smoke** on the new setup — that is not a trained model (macro-F1 on that smoke is ~0.02 and should be ignored).  
 
-Honest caveat: under pure windows + hand IMU, walking support is scarce (hand NaNs wipe many 10 s pure walks; e.g. s105 walk = 3 vs ~29 on chest). Still using pure as you asked; flagging so we can revisit hop/rate or majority windows later if needed.
+Legacy chest/12-class numbers (different protocol, for context only): radial-log held-out 105 ≈ **0.49** macro-F1; earlier RAW Colab on that old setup ≈ **0.67**. Those are **not** “after this update.” Next email will have fixed-8 scores after a real hand/8-class train.
 
-Attachments (zip)
-- OPEN.html — hand × 8-class realign gallery
-- attachments/gifs/ — one B&W plane GIF (+ mid) per activity on s105
-- attachments/axes_standing/ and axes_walking/ — separate X/Y/Z accel charts
-- HAND8_PURE_SUPPORT_TABLE.md — per-subject × class counts
-- design note — locked realign spec
+**“Raw Colab arm” in plain English**  
+Sorry for the jargon.  
+- **Colab** = Google Colab (cloud GPU notebook).  
+- **Arm** = one side of a two-way A/B (same model/schedule; one variable changes).  
+- **Raw** = use accel in g as-is (no radial-log transform).  
 
-Not starting 5-fold yet. Next: longer RAW hand/8-class smoke → 30 Hz → multi-layer shared Conv → then 5-fold if this stack looks stable.
+So it only meant: “the Colab-trained copy that used raw accel,” vs the sibling copy that used radial-log. Same architecture; preprocess differed. That comparison was on the **old chest / 12-class** setup, not the new wrist / 8-class realign.
+
+Realign itself (wrist, 8 classes, pure windows, persistent pen) is in the PDF. Still holding 5-fold until we have real scores on this stack.
 
 Best,  
 Tom

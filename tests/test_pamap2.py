@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from crossaxial_snn.datasets.pamap2 import (
+    ABHISHEK_ACTIVITY_IDS,
     ENCODER_ACCEL_UNITS,
     N_COLUMNS,
     PROTOCOL_ACTIVITY_IDS,
@@ -39,17 +40,27 @@ def _write_subject(path: Path, n: int = 2500) -> None:
         cols = [0.0] * N_COLUMNS
         cols[0] = t
         cols[1] = float(activity)
+        # Hand ±16 g (mainline default cols 4–6); also fill chest for legacy reads.
+        cols[4], cols[5], cols[6] = ax, ay, az
         cols[21], cols[22], cols[23] = ax, ay, az
         if 1200 <= i < 1220:
+            cols[4] = np.nan
             cols[21] = np.nan
         rows.append(cols)
     np.savetxt(path, np.asarray(rows, dtype=np.float64), fmt="%.6f")
 
 
-def test_sensor_columns_chest_acc16():
-    assert Pamap2SensorSpec().xyz_columns() == (21, 22, 23)
-    assert Pamap2SensorSpec(location="hand", stream="acc16").xyz_columns() == (4, 5, 6)
+def test_sensor_columns_hand_default_acc16():
+    assert Pamap2SensorSpec().xyz_columns() == (4, 5, 6)
+    assert Pamap2SensorSpec().location == "hand"
+    assert Pamap2SensorSpec(location="chest", stream="acc16").xyz_columns() == (21, 22, 23)
     assert Pamap2SensorSpec(location="chest", stream="acc6").xyz_columns() == (24, 25, 26)
+
+
+def test_abhishek_activity_keep_is_eight_classes():
+    assert ABHISHEK_ACTIVITY_IDS == (1, 2, 3, 4, 12, 13, 16, 17)
+    assert len(ABHISHEK_ACTIVITY_IDS) == 8
+    assert set(ABHISHEK_ACTIVITY_IDS).issubset(set(PROTOCOL_ACTIVITY_IDS))
 
 
 def test_ms2_to_g_hand_checked():
@@ -67,13 +78,18 @@ def test_resolve_missing_root(tmp_path: Path):
 def test_synthetic_protocol_windows_converts_to_g(tmp_path: Path):
     root = tmp_path / "PAMAP2_Dataset"
     _write_subject(root / "Protocol" / "subject101.dat")
-    dataset = load_pamap2_protocol(root, window_s=10.0, hop_s=5.0)
-    assert dataset.sensor.location == "chest"
+    dataset = load_pamap2_protocol(
+        root,
+        window_s=10.0,
+        hop_s=5.0,
+        activity_ids=ABHISHEK_ACTIVITY_IDS,
+    )
+    assert dataset.sensor.location == "hand"
     assert dataset.sensor.stream == "acc16"
     assert dataset.sensor.units == ENCODER_ACCEL_UNITS
     assert dataset.raw_accel_units == RAW_ACCEL_UNITS
     assert dataset.standard_gravity_ms2 == STANDARD_GRAVITY_MS2
-    assert set(dataset.label_to_index) == set(PROTOCOL_ACTIVITY_IDS)
+    assert set(dataset.label_to_index) == set(ABHISHEK_ACTIVITY_IDS)
     assert len(dataset.recordings) == 1
     assert dataset.recordings[0].subject_id == 101
     assert len(dataset.windows) >= 1

@@ -95,22 +95,22 @@ def test_bresenham_includes_endpoints_and_zero_length() -> None:
     assert bresenham_line(5, 7, 5, 7) == [(5, 7)]
 
 
-def test_stationary_only_first_sample_events() -> None:
+def test_stationary_persistent_tip_every_timestep() -> None:
     accel = _stationary(8, value=0.0)
     events = encode_window(accel)
-    # One first-sample event per plane; no further events while still.
-    assert events.shape == (3,)
-    assert set(events["t"].tolist()) == {0}
+    # Persistent tip: one event per plane per timestep while still.
+    assert events.shape == (24,)  # 8 × 3
+    assert set(events["t"].tolist()) == set(range(8))
     assert set(events["plane"].tolist()) == {PLANE_XY, PLANE_YZ, PLANE_XZ}
     assert np.all(events["p"] == 1)
 
 
-def test_zero_length_move_emits_nothing_after_first() -> None:
-    # Explicit two-sample still window.
+def test_zero_length_move_emits_persistent_tip() -> None:
+    # Explicit two-sample still window — tip on both samples.
     accel = np.array([[0.1, -0.2, 0.3], [0.1, -0.2, 0.3]], dtype=np.float64)
     events = encode_window(accel)
-    assert events.shape == (3,)
-    assert np.all(events["t"] == 0)
+    assert events.shape == (6,)
+    assert set(events["t"].tolist()) == {0, 1}
 
 
 def test_coordinate_revisits_emit_again() -> None:
@@ -210,13 +210,14 @@ def test_independent_windows_reset_pen() -> None:
     events_a = encode_window(window_a)
     events_b = encode_window(window_b)
 
-    assert events_b.shape == (3,)
-    assert np.all(events_b["t"] == 0)
+    # Persistent tip: still window B emits tip at t=0 and t=1 (3 planes × 2).
+    assert events_b.shape == (6,)
+    assert set(events_b["t"].tolist()) == {0, 1}
     origin = int(g_to_pixel(0.0))
     for plane in (PLANE_XY, PLANE_YZ, PLANE_XZ):
-        e = events_for_plane(events_b, plane)[0]
-        assert int(e["x"]) == origin
-        assert int(e["y"]) == origin
+        e0 = events_for_plane(events_b, plane)
+        assert e0.shape[0] == 2
+        assert int(e0[0]["x"]) == origin and int(e0[0]["y"]) == origin
 
     # Sanity: A produced movement events beyond the three first-sample ones.
     assert events_a.shape[0] > 3

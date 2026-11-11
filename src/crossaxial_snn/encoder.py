@@ -24,7 +24,10 @@ Event-generation rules
   (per plane).
 - Later samples: Bresenham straight line from previous pixel to the new
   one; every pixel on the line **except the start** emits one event.
-- Zero-length move (still): no events.
+- **Persistent tip (Abhishek 2026-11-11):** every sample also keeps an
+  occupancy event at the **current** tip pixel (gravity-inclusive
+  coordinate), including zero-length / still moves. Still frames must not
+  go blank.
 - Revisiting a pixel at a later sample emits a new event each time.
 - Windows are independent (pen / first-sample rule resets each call).
 
@@ -149,10 +152,10 @@ def encode_window(accel: np.ndarray) -> np.ndarray:
     -----------------------
     - ``t`` is the **sample index** in ``[0, T-1]`` (not wall-clock time).
     - At ``t == 0``: one event per plane (pen placement).
-    - At ``t >= 1``: events from the Bresenham path excluding the start
-      pixel; still / zero-length moves emit nothing.
+    - At ``t >= 1``: Bresenham path excluding the start pixel, then always
+      the current tip pixel (even if still / zero-length).
     - Output order: increasing ``t``, then plane id ``0→1→2``, then
-      Bresenham path order within that segment.
+      Bresenham path order within that segment, tip last when distinct.
     """
     accel = np.asarray(accel, dtype=np.float64)
     if accel.ndim != 2 or accel.shape[1] != 3:
@@ -182,15 +185,19 @@ def encode_window(accel: np.ndarray) -> np.ndarray:
         _append_event(rows, 0, x0, y0, plane_id)
 
     # Subsequent samples: Bresenham previous → new; emit all but start.
+    # Always emit persistent tip at destination (still frames stay lit).
     # Event.t is the destination sample index (shared discrete time grid).
     for t in range(1, t_len):
         for plane_id, traj in enumerate(trajectories):
             x0, y0 = int(traj[t - 1, 0]), int(traj[t - 1, 1])
             x1, y1 = int(traj[t, 0]), int(traj[t, 1])
             line = bresenham_line(x0, y0, x1, y1)
-            # Skip start pixel; zero-length → empty emission.
             for x, y in line[1:]:
                 _append_event(rows, t, x, y, plane_id)
+            # Persistent tip at current gravity-inclusive pixel (still or moving).
+            # May duplicate Bresenham endpoint; occupancy OR makes that a no-op.
+            if len(line) == 1:
+                _append_event(rows, t, x1, y1, plane_id)
 
     return np.array(rows, dtype=EVENT_DTYPE)
 

@@ -1,10 +1,11 @@
 """Load PAMAP2 Protocol IMU recordings for the cross-axial pipeline.
 
-Locked v1 defaults (overridable via ``Pamap2SensorSpec`` / window args):
+Locked defaults (2026-11-11 Abhishek realign; overridable via ``Pamap2SensorSpec``):
 
-- Chest IMU, ±16 g accelerometer columns (indices 21, 22, 23).
+- **Hand / wrist** IMU, ±16 g accelerometer columns (indices **4, 5, 6**).
 - Protocol sessions only (``subject101``–``subject109``).
-- Twelve standard protocol activities; ``activityID=0`` excluded.
+- Mainline activities: Abhishek ``activity_keep`` (8 classes); see
+  ``ABHISHEK_ACTIVITY_IDS``. Legacy fixed-12 remains as ``PROTOCOL_ACTIVITY_IDS``.
 
 Units (from PAMAP2 ``readme.pdf`` / UCI description)
 ----------------------------------------------------
@@ -20,7 +21,8 @@ Column map (0-based), matching the included documentation:
 - timestamp ``0``, activityID ``1``, heart rate ``2``
 - IMU hand ``3–19``, chest ``20–36``, ankle ``37–53``
 - Within each IMU: temp, acc16 xyz, acc6 xyz, gyro xyz, mag xyz, orientation(4)
-- Chest ±16 g XYZ → columns ``21, 22, 23``
+- Hand ±16 g XYZ → columns ``4, 5, 6`` (Abhishek extractor / mainline)
+- Chest ±16 g XYZ → columns ``21, 22, 23`` (legacy arms; pass ``location="chest"``)
 """
 
 from __future__ import annotations
@@ -54,6 +56,7 @@ ACC_STREAM_OFFSETS: Mapping[str, int] = {
     "acc6": 4,
 }
 
+# Legacy fixed-12 protocol (archive / stress tests). Prefer ABHISHEK_ACTIVITY_IDS.
 PROTOCOL_ACTIVITY_IDS: tuple[int, ...] = (1, 2, 3, 4, 5, 6, 7, 12, 13, 16, 17, 24)
 PROTOCOL_ACTIVITY_NAMES: dict[int, str] = {
     1: "lying",
@@ -69,6 +72,12 @@ PROTOCOL_ACTIVITY_NAMES: dict[int, str] = {
     17: "ironing",
     24: "rope_jumping",
 }
+# Abhishek pamap_extraction.py activity_keep — mainline K=8.
+ABHISHEK_ACTIVITY_IDS: tuple[int, ...] = (1, 2, 3, 4, 12, 13, 16, 17)
+ABHISHEK_ACTIVITY_NAMES: dict[int, str] = {
+    aid: PROTOCOL_ACTIVITY_NAMES[aid] for aid in ABHISHEK_ACTIVITY_IDS
+}
+LEGACY_PROTOCOL_12_IDS: tuple[int, ...] = PROTOCOL_ACTIVITY_IDS
 
 NOMINAL_SAMPLE_RATE_HZ: float = 100.0
 N_COLUMNS: int = 54
@@ -90,7 +99,7 @@ class Pamap2SensorSpec:
     after ``ms2_to_g``). Raw file columns remain ``RAW_ACCEL_UNITS``.
     """
 
-    location: str = "chest"
+    location: str = "hand"  # Abhishek realign default (wrist); use "chest" for legacy
     stream: str = "acc16"  # "acc16" or "acc6"
     units: str = ENCODER_ACCEL_UNITS
 
@@ -246,8 +255,18 @@ def load_pamap2_protocol(
     hop_s: float = 5.0,
     activity_ids: tuple[int, ...] = PROTOCOL_ACTIVITY_IDS,
     subject_ids: tuple[int, ...] | None = None,
+    require_n_samples: int | None = None,
+    max_adjacent_gap_s: float | None = None,
+    nominal_span_tol_s: float | None = None,
+    duration_tolerance_s: float = 0.05,
 ) -> Pamap2ProtocolDataset:
-    """Load Protocol subjects and build 10 s / 5 s activity windows (accel in g)."""
+    """Load Protocol subjects and build 10 s / 5 s activity windows (accel in g).
+
+    Window grid starts use float-safe ``t_min + k * hop`` (see ``windowing``).
+    Pass ``require_n_samples=1001`` (with matching span/gap checks) for the
+    PAMAP2 v2 float-safe eligibility protocol; omit for exploratory cuts that
+    still accept other lengths after the float-safe grid fix.
+    """
     sensor = sensor or Pamap2SensorSpec()
     dataset_root = resolve_pamap2_root(root)
     label_to_index, index_to_label = default_label_map(activity_ids)
@@ -270,6 +289,10 @@ def load_pamap2_protocol(
             hop_s=hop_s,
             allowed_activity_ids=activity_ids,
             exclude_activity_ids=(0,),
+            duration_tolerance_s=duration_tolerance_s,
+            require_n_samples=require_n_samples,
+            max_adjacent_gap_s=max_adjacent_gap_s,
+            nominal_span_tol_s=nominal_span_tol_s,
         )
         reports[recording.subject_id] = report
         for sl in report.kept:

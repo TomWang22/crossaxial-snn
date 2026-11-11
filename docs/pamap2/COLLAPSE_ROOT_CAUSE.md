@@ -1,5 +1,8 @@
 # Loco collapse root cause (pinned)
 
+> **Archive note (2026-11-11):** Forensic writeup for **chest × 12-class × radial-log**.  
+> Mainline moved to Abhishek realign (hand / 8-class / pure windows). Do not gate new work on the Nordic-reweight continuation of this stack.
+
 **Checkpoint:** `snn_tuning_standing_loco_radiallog_from_e1` · fp `223c36a5dbed1d44` · preprocess `radiallog_with_gravity`  
 **Artifacts:** `rca/rca_summary_radiallog_with_gravity.json` + confusion / walk-dest PNGs  
 **All-9 eligibility:** 2408 windows · subjects **101–109** (102/109 reopened) · sha `cdec5aff…`

@@ -2,6 +2,10 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **SUPERSEDED FOR MAINLINE (2026-11-11).** See  
+> `docs/superpowers/plans/2026-11-11-pamap2-abhishek-realign.md`.  
+> Nordic-reweight / early LOSO on chest × 12-class is non-mainline.
+
 **Goal:** Pin why standing/walking/running/rope collapse, reopen Protocol subjects 101–109 into eligibility, and land one controlled fix toward walking F1 > 0.30 before any deeper Conv or LOSO.
 
 **Architecture:** Keep sealed V_A = **one shared** `Conv2d(8,1,5,5)` across XY/YZ/XZ + independent LIFs. Do not train V_B in this plan. Diagnose on existing RL + RAW checkpoints first; rebuild all-9 manifests; only then run a named A/B with **one** RCA-driven change.

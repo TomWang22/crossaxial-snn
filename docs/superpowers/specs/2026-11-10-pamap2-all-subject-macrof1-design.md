@@ -1,9 +1,14 @@
 # PAMAP2 all-subject macro-F1 > 0.70 — locked design
 
+> **SUPERSEDED FOR MAINLINE (2026-11-11).** Abhishek realign is now authoritative:  
+> `docs/superpowers/specs/2026-11-11-pamap2-abhishek-realign-design.md`  
+> (hand IMU, 8-class keep-list, pure windows, persistent pen, defer 5-fold).  
+> Keep this file as archive for chest × 12-class collapse RCA only.
+
 **Date:** 2026-11-10  
-**Status:** locked for review (implement only after approval of this file)  
+**Status:** **archived / non-mainline**  
 **Branch context:** `tom/pamap2-protocol` (local; no push unless asked)  
-**Objective:** fixed-12 macro-F1 **> 0.70 for every Protocol subject** (101–109), with honest LOSO evidence — not resubstitution theater.
+**Objective (legacy):** fixed-12 macro-F1 **> 0.70 for every Protocol subject** (101–109), with honest LOSO evidence — not resubstitution theater.
 
 ---
 

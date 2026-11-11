@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hand IMU × 8-class × pure × RAW smoke train (Abhishek realign).
 
-Thin shared-Conv kink-check — NOT LOSO / NOT 5-fold.
+Thin shared-Conv realign smoke — NOT LOSO / NOT 5-fold.
 
 Usage:
   python scripts/run_pamap2_snn_hand8_raw_smoke.py --device mps --smoke-updates 5
@@ -43,7 +43,7 @@ from crossaxial_snn.three_branch import CrossAxialThreeBranch, ThreeBranchConfig
 REPO = _REPO
 MANIFEST = REPO / "outputs/pamap2/verification/eligibility_hand8_pure/eligible_for_training_manifest.json"
 PROTOCOL = REPO / "data/raw/pamap2/PAMAP2_Dataset/Protocol"
-EXP_ID = "snn_hand8_raw_smoke_kinkcheck"
+EXP_ID = "snn_hand8_raw_smoke"
 OUT = REPO / "outputs/pamap2/experiments" / EXP_ID
 FIT = (101, 102, 103, 104, 106, 107, 108)
 HOLD = 105
@@ -189,7 +189,7 @@ def main() -> int:
         },
         "wall_s": time.time() - t0,
         "fp_final": weight_fingerprint(model),
-        "note": "kink-check smoke only — not LOSO / not 5-fold",
+        "note": "realign smoke only — not LOSO / not 5-fold",
     }
     (OUT / "SMOKE_SUMMARY.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))

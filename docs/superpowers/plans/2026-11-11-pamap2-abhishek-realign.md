@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Realign PAMAP2 mainline to Abhishek’s protocol (hand IMU, 8-class keep-list, pure windows, persistent gravity pen, optional 30 Hz) and defer 5-fold until kink gates pass.
+**Goal:** Realign PAMAP2 mainline to Abhishek’s protocol (hand IMU, 8-class keep-list, pure windows, persistent gravity pen, optional 30 Hz) and defer 5-fold until realign gates pass.
 
 **Architecture:** Shared-Conv cross-axial SNN unchanged in spirit; default sensor → hand `acc16`; readout K=8; encoder always emits current tip occupancy; new experiment IDs only.
 
@@ -18,7 +18,7 @@
 - Persistent pen tip in **model occupancy and GIFs**.
 - Shared Conv across planes only; never three unshared Convs.
 - New experiment IDs; never overwrite chest/12-class checkpoints.
-- No full 5-fold / LOSO until kink gates in the spec pass.
+- No full 5-fold / LOSO until realign gates in the spec pass.
 - Do not interrupt assessment: mark chest reweight as non-mainline (stop only if Tom approves).
 
 ---
@@ -33,7 +33,7 @@
 | `src/crossaxial_snn/resample_pamap2.py` (new) or preprocess helper | 100→30 Hz anti-aliased resample |
 | `scripts/build_pamap2_eligibility_manifest_hand8_pure.py` (new) | Manifests for hand × 8-class × pure |
 | `scripts/run_pamap2_snn_hand8_*` (new) | Smoke train RAW (then optional RL / 30 Hz / deep) |
-| `outputs/pamap2/meetings/hand8_pure_kinkcheck/` | Gallery + OPEN for Abhishek review |
+| `outputs/pamap2/meetings/hand8_pure_realign/` | Gallery + OPEN for Abhishek review |
 | Old all9 / Nordic-reweight docs | Banner: superseded for mainline |
 
 ---
@@ -91,11 +91,11 @@
 
 ---
 
-### Task 5: Viz / OPEN kink-check gallery (hand, pen tip)
+### Task 5: Viz / OPEN realign gallery (hand, pen tip)
 
 **Files:**  
 - Reuse/adapt: `scripts/rebuild_pamap2_radiallog_bw_gifs_and_investigate.py` patterns  
-- Create gallery under `outputs/pamap2/meetings/hand8_pure_kinkcheck/`
+- Create gallery under `outputs/pamap2/meetings/hand8_pure_realign/`
 
 - [ ] For each of 8 activities × available subjects: B&W GIF (3px presentation dilation), mid frame, separate X/Y/Z PNGs.
 - [ ] Standing/sitting/lying must show **visible tip** every frame (manual spot-check).

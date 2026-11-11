@@ -1,11 +1,11 @@
 # PAMAP2 Abhishek realign — locked design
 
 **Date:** 2026-11-11  
-**Status:** approved + implemented for kink-check (2026-11-11); 5-fold still deferred  
+**Status:** approved + implemented for realign gallery/smoke (2026-11-11); 5-fold still deferred  
 **Supersedes (mainline):** `2026-11-10-pamap2-all-subject-macrof1-design.md` and Step-1 all9 / Nordic-reweight / early 5-fold path  
 **Keeps as archive only:** prior chest × 12-class × radial-log collapse RCA (useful history; not the new training target)
 
-**Abhishek lock (2026-11-11):** “Sounds good. You can use **pure windows** for now.” Plus prior Q&A: wrist IMU, persistent gravity pen, multi-layer Conv later, 30 Hz OK, iron kinks **before** 5-fold.
+**Abhishek lock (2026-11-11):** “Sounds good. You can use **pure windows** for now.” Plus prior Q&A: wrist IMU, persistent gravity pen, multi-layer Conv later, 30 Hz OK, stabilize this stack **before** 5-fold.
 
 ---
 
@@ -20,8 +20,8 @@ The previous mainline optimized the wrong problem relative to Abhishek’s extra
 | Windows | Pure-label (our choice) | **Pure windows confirmed** (not his >70% majority) |
 | Viz / occupancy | Still samples → blank frames (“dot disappears”) | **Persistent pen** at gravity-inclusive coordinate every `t` |
 | Rate | 100 Hz, T=1001 / 10 s | Allow **30 Hz** resample to cut train time / allow deeper Conv |
-| Depth | Freeze 1-layer V_A; defer V_B | Multi-layer shared Conv is expected — **after** input kinks |
-| Eval | Push toward 5-fold / LOSO soon | **No full 5-fold until kinks ironed** |
+| Depth | Freeze 1-layer V_A; defer V_B | Multi-layer shared Conv is expected — **after** input realign |
+| Eval | Push toward 5-fold / LOSO soon | **No full 5-fold until realign stack is stable** |
 
 Chest × 12-class Nordic collapse RCA remains valid as forensic notes, but **reweight-on-that-stack is not the path forward**.
 
@@ -100,9 +100,9 @@ At every sample `t`, for each plane, occupancy includes the **current tip pixel*
 
 | Stage | Stack | When |
 |-------|--------|------|
-| **Smoke / kink-check** | Thin shared Conv (1 layer OK) | After hand + 8-class + pen + rate locked |
+| **Smoke / realign** | Thin shared Conv (1 layer OK) | After hand + 8-class + pen + rate locked |
 | **Main capacity** | **Multi-layer shared Conv (V_B+)** | After smoke looks sane on wrist/8-class |
-| **5-fold / LOSO** | Winning preprocess + depth | **Only after** Abhishek kink list is closed |
+| **5-fold / LOSO** | Winning preprocess + depth | **Only after** realign gates below are closed |
 
 “Sealed V_A” language = archive label for the old 1-layer chest runs, not the new goal architecture.
 
@@ -119,7 +119,9 @@ Ordered; do not skip ahead:
 5. **30 Hz + deeper shared Conv** smoke beats or matches 100 Hz thin stack on cost-adjusted quality.
 6. **Only then** write the 5-fold / LOSO plan under the locked sensor/class/rate/depth.
 
-Interim claim language: “hand IMU, 8-class, pure windows, kink-check” — **not** “LOSO > 0.70” until step 6.
+Interim claim language: “hand IMU, 8-class, pure windows, realign” — **not** “LOSO > 0.70” until step 6.
+
+Gallery / experiment naming: `hand8_pure_realign`, `snn_hand8_raw_smoke`.
 
 ---
 

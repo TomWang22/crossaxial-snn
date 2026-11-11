@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""CPU-only kink-check gallery: hand IMU × 8-class × pure × persistent pen.
+"""CPU-only realign gallery: hand IMU × 8-class × pure × persistent pen.
 
-Writes outputs/pamap2/meetings/hand8_pure_kinkcheck/
-  gifs_bw_3px/, axis_xyz/, OPEN.html, KINKCHECK.json
+Writes outputs/pamap2/meetings/hand8_pure_realign/
+  gifs_bw_3px/, axis_xyz/, OPEN.html, REALIGN_GALLERY.json
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from crossaxial_snn.viz_encoder_planes import LINE_THICKNESS, dilate_binary
 from crossaxial_snn.windowing import build_activity_windows
 from scripts.render_axis_xyz_panel_plots import PAMAP2_FS, render_separate_axis_pngs
 
-GALLERY = _REPO / "outputs/pamap2/meetings/hand8_pure_kinkcheck"
+GALLERY = _REPO / "outputs/pamap2/meetings/hand8_pure_realign"
 PROTOCOL = _REPO / "data/raw/pamap2/PAMAP2_Dataset/Protocol"
 SUBJECTS = tuple(range(101, 110))
 GIF_STRIDE = 10
@@ -117,12 +117,12 @@ def render_gif(xy, yz, xz, *, sid: int, aname: str, out_gif: Path) -> Path:
 
 def write_open(rows: list[dict]) -> Path:
     parts = [
-        "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Hand8 kink-check</title>",
+        "<!DOCTYPE html><html><head><meta charset='utf-8'><title>PAMAP2 hand8 realign</title>",
         "<style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;margin:2rem;max-width:980px}",
         ".warn{background:#fff3cd;border:1px solid #856404;padding:0.75rem;margin:1rem 0}",
         "img{max-width:100%;border:1px solid #ccc;margin:0.3rem 0} table{border-collapse:collapse}",
         "td,th{border:1px solid #ccc;padding:0.35rem 0.5rem}</style></head><body>",
-        "<h1>PAMAP2 hand IMU × 8-class × pure — kink-check</h1>",
+        "<h1>PAMAP2 hand IMU × 8-class × pure — realign gallery</h1>",
         "<div class='warn'><strong>Abhishek realign:</strong> wrist cols 4–6 · "
         "classes lying/sitting/standing/walking/asc/desc/vacuum/ironing · pure windows · "
         "persistent gravity pen tip (no blank still frames). "
@@ -226,7 +226,7 @@ def main() -> int:
             }
         )
 
-    (GALLERY / "KINKCHECK.json").write_text(json.dumps({"rows": rows}, indent=2) + "\n")
+    (GALLERY / "REALIGN_GALLERY.json").write_text(json.dumps({"rows": rows}, indent=2) + "\n")
     open_path = write_open(rows)
     static_ok = all(
         r["frac_timesteps_with_any_lit"] >= 0.999

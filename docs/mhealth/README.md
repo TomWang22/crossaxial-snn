@@ -126,6 +126,42 @@ input/LIF rates. Missing-class F1 uses zero. Rate denominators use the sum
 of processed 10-second windows, including overlap and per-window resets.
 The per-neuron denominator is 8*56*56 units per plane.
 These scores describe development participant 9 at the reported epoch.
-Final evaluation on participant 10 and full LOSO remain future work.
+Final evaluation is available separately as described below; full LOSO is
+not implemented by this command.
 The invocation has between-window limits of 4 GiB peak RSS and two hours;
 an individual backward pass is not interrupted by these budget checks.
+
+## Frozen final evaluation
+
+After selecting the checkpoint using development participant 9, run:
+
+```bash
+.venv/bin/python scripts/evaluate_mhealth_final.py --checkpoint outputs/mhealth/experiments/epoch1_mean_xyz_80jwq19c/checkpoint.pt
+```
+
+The selected first-epoch mean XYZ model has the highest observed fixed-class
+development macro-F1 (0.6349) among the completed experiments. This command
+infers its input mode and architecture from the checkpoint. It freezes the
+checkpoint hash, settings, development selection evidence and evaluation
+code hash in `outputs/mhealth/experiments/final_test_v1/report.json` before
+requesting any final participant rows. It loads only participant 10, performs
+no optimizer updates and verifies that model state and the original checkpoint
+remain unchanged. Do not tune the model using the final results.
+
+Rerunning the identical command resumes interrupted evaluation with the same
+frozen selection, final source hashes and window keys. Each completed window
+is saved atomically. A completed report is returned without scoring again;
+a different checkpoint/configuration/code is rejected in this final run.
+An exclusive lock prevents concurrent execution. This is a local reproducibility
+guard, not a repository-wide registry of all possible experiments.
+
+Outputs include fixed 11-class macro-F1, accuracy, per-class F1/support,
+window predictions, `final_confusion_matrix.png`, separate input active pixel
+and emitted internal LIF spike totals/rates by plane and combined, and per-neuron
+normalization. Time denominators sum processed window durations (122 windows
+correspond to 1,220 seconds, with overlap counted again). Per-timestep entries
+are means over processed timesteps. The continuous mean XYZ readout is not
+included in trajectory pixel or LIF counts. This is a single held-out-participant
+evaluation, not LOSO. Sergey completed this evaluation: macro-F1 0.7753 and
+97/122 correct windows (79.51% accuracy). The full results and limitations
+are recorded in [results.md](results.md).

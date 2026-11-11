@@ -6,7 +6,7 @@ Conv2d+LIF core, and **two active dataset tracks** plus an archived UCI HAR pilo
 | Track | Owner | Status |
 |-------|--------|--------|
 | **PAMAP2** | Tom | Loader + local verification complete; full training **not** started |
-| **MHEALTH** | Sergey | Three one-epoch SNN variants evaluated on development participant 9; best macro-F1 0.6349 |
+| **MHEALTH** | Sergey | Model selected on development participant 9 (macro-F1 0.6349); frozen final evaluation on participant 10: macro-F1 0.7753, accuracy 79.51% (97/122); not LOSO |
 | **UCI HAR Week 1 / Stage A** | Pilot (historical) | Frozen; archived report + checkpoints |
 
 Encoder mapping stays **`G_MAX=2.5`**, 224×224. PAMAP2 raw accel is **m/s² → g**

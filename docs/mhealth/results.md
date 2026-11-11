@@ -173,8 +173,106 @@ standing windows and all 12 walking windows are assigned to stair climbing.
 The raw signal plot `subject9_sitting_vs_standing.png` includes all 11
 standing and 12 sitting development windows, with per-axis median traces.
 
-These are single-seed results on one development participant. The next
-planned experiment is a second epoch for the radial-log baseline and the
-mean XYZ variant, continued from their respective model and Adam states.
-The continuation path is implemented and tested. Second-epoch scores,
-final-test scores and full LOSO scores await their respective experiments.
+These are single-seed results on one development participant.
+
+## Second-epoch comparison and final selection
+
+Both continued runs completed another 996 updates on participants 1–8 and
+evaluated the same 124 development windows of participant 9. Saved reports
+confirm complete status and no final-test scoring.
+
+| Variant | Epoch | Fixed 11-class macro-F1 | Correct windows | Accuracy | Internal LIF spikes/s |
+|---|---:|---:|---:|---:|---:|
+| Filtering + radial-log | 1 | 0.5926 | 82/124 | 66.13% | 23.79 |
+| Filtering + radial-log | 2 | 0.6072 | 80/124 | 64.52% | 28.15 |
+| Filtering + radial-log + mean raw XYZ | 1 | 0.6349 | 86/124 | 69.35% | 23.64 |
+| Filtering + radial-log + mean raw XYZ | 2 | 0.6340 | 84/124 | 67.74% | 26.94 |
+
+Second-epoch runs are `epoch2_mtdpc13d` and `epoch2_mean_xyz_hv8ncc94`.
+All four use identical encoded development inputs (449.82 active pixels/s
+across three planes). Additional training raised baseline macro-F1 but did
+not improve the best observed macro-F1. The first/second mean XYZ epoch
+difference is small and is not evidence of statistical superiority.
+Sitting remains 0/12 correct in all four SNN reports.
+
+Select `epoch1_mean_xyz_80jwq19c/checkpoint.pt` using the highest development
+macro-F1 before final scoring. At selection time no measured macro-F1 >0.70
+was available.
+`evaluate_mhealth_final.py` is prepared for a frozen-checkpoint evaluation
+on reserved participant 10, with resumable progress, unchanged-weight checks,
+fixed-class metrics, confusion matrix and separate input/internal rates.
+Preparation and synthetic tests do not load or score participant 10.
+The completed final evaluation is reported below. Full LOSO remains unmeasured.
+
+## Final held-out evaluation, 10 November 2026
+
+Sergey ran `evaluate_mhealth_final.py` with the selected
+`epoch1_mean_xyz_80jwq19c/checkpoint.pt`. The checkpoint choice, SHA-256 and
+settings were recorded before the evaluator requested participant 10 rows.
+The final run loaded only participant 10, performed no training and completed
+all 122 windows. Readback recomputed metrics and activity rates from every
+saved prediction and verified participant/window identities, unchanged
+model state and the selected checkpoint's SHA-256.
+
+| Final metric | Value |
+|---|---:|
+| Fixed 11-class macro-F1 | 0.7753347882 |
+| Accuracy | 79.5082% (97/122) |
+| Final participants | 10 only |
+| Processed window duration | 1,220 s |
+| Input active trajectory pixels | 554,840 |
+| Emitted internal LIF spikes | 29,326 |
+
+Fit participants remain 1–8 (996 windows), with participant 9 (124 windows)
+used for model/epoch selection. The chosen checkpoint has one training epoch,
+filtering + radial-log, gain 2, and the continuous mean raw XYZ readout term.
+The final participant was not used for parameter or epoch selection.
+
+| Plane | Input active pixels/s | Internal LIF spikes/s |
+|---|---:|---:|
+| XY | 168.4598 | 8.8057 |
+| YZ | 137.6016 | 6.7459 |
+| XZ | 148.7254 | 8.4861 |
+| Combined | 454.7869 | 24.0377 |
+
+These rates divide counts by 1,220 seconds of processed window time. Windows
+overlap, and each resets the LIF state; this is not elapsed recording or CPU
+time. Nonzero encoder pixels are counted once regardless of gain. The
+continuous mean XYZ term is excluded from both activity measurements.
+Mean internal firing rate over all 3×25,088 LIF units is 0.00031938
+spikes/neuron/s. No energy consumption claim follows from these counts.
+
+| Activity | Final support | Correct windows | F1 |
+|---|---:|---:|---:|
+| Standing | 12 | 12 | 0.9231 |
+| Sitting | 11 | 11 | 1.0000 |
+| Lying | 12 | 12 | 1.0000 |
+| Walking | 11 | 11 | 0.9565 |
+| Climbing stairs | 11 | 7 | 0.7778 |
+| Waist bends forward | 9 | 6 | 0.5217 |
+| Frontal elevation of arms | 11 | 11 | 1.0000 |
+| Crouching | 11 | 5 | 0.3571 |
+| Cycling | 11 | 1 | 0.1667 |
+| Jogging | 11 | 11 | 0.9167 |
+| Running | 12 | 10 | 0.9091 |
+
+The largest final confusion is cycling → crouching (10/11 cycling windows).
+Five crouching windows are predicted as waist bends. Sitting is 11/11 correct
+on participant 10 but 0/12 on development participant 9 for this same frozen
+model. Conversely, development cycling F1 was 1.0 versus 0.1667 on participant
+10. These differences show participant dependence; a higher final score is
+not evidence of further learning during evaluation.
+
+The research target macro-F1 >0.70 is met on this one fixed final participant.
+This is a single-seed, single-held-out-participant result, not a full LOSO or
+population-wide estimate. The 122 overlapping windows are not 122 independent
+participants. Do not tune settings against this final result; future model
+changes require a separately stated validation protocol.
+
+Artifacts: local `outputs/mhealth/experiments/final_test_v1/report.json`
+and `final_confusion_matrix.png`. The report contains the frozen selection,
+data/code hashes, per-window predictions, full confusion counts and activity
+normalizations. Selected checkpoint SHA-256:
+`387f0770ee0b8f44236abd15aa4a5c8e5fae597786973b01d3ce8c8c704ca0ab`.
+Result files and weights remain local under the ignored outputs directory;
+this documentation provides the tracked summary.

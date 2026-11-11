@@ -66,8 +66,9 @@ def render_separate_axis_pngs(
     subtitle: str,
     footer: str,
     stem: str,
+    include_stacked: bool = False,
 ) -> dict[str, str]:
-    """Write three independent PNGs (one axis each) + stacked composite."""
+    """Write three independent PNGs (one axis each). Optional stacked composite."""
     out_dir.mkdir(parents=True, exist_ok=True)
     paths: dict[str, str] = {}
     axes_names = ("X", "Y", "Z")
@@ -86,32 +87,32 @@ def render_separate_axis_pngs(
         plt.close(fig)
         paths[name] = str(path.relative_to(_REPO)) if path.is_relative_to(_REPO) else str(path)
 
-    # Stacked composite (reference layout): still 3 distinct panels, not overlaid
-    fig, axes = plt.subplots(3, 1, figsize=(10.0, 7.2), dpi=140, sharex=True)
-    fig.suptitle(f"{title_prefix}\n{subtitle}", fontsize=12, y=0.98)
-    for i, (ax, name) in enumerate(zip(axes, axes_names)):
-        ax.plot(t_s, xyz_g[:, i], color=COLORS[name])
-        _style_single_axis(ax, color=COLORS[name])
-        ax.set_xlim(float(t_s[0]), float(t_s[-1]) if t_s[-1] > t_s[0] else 10.0)
-        ax.text(
-            0.01,
-            0.92,
-            f"{name}",
-            transform=ax.transAxes,
-            fontsize=11,
-            fontweight="bold",
-            color=COLORS[name],
-            va="top",
+    if include_stacked:
+        fig, axes = plt.subplots(3, 1, figsize=(10.0, 7.2), dpi=140, sharex=True)
+        fig.suptitle(f"{title_prefix}\n{subtitle}", fontsize=12, y=0.98)
+        for i, (ax, name) in enumerate(zip(axes, axes_names)):
+            ax.plot(t_s, xyz_g[:, i], color=COLORS[name])
+            _style_single_axis(ax, color=COLORS[name])
+            ax.set_xlim(float(t_s[0]), float(t_s[-1]) if t_s[-1] > t_s[0] else 10.0)
+            ax.text(
+                0.01,
+                0.92,
+                f"{name}",
+                transform=ax.transAxes,
+                fontsize=11,
+                fontweight="bold",
+                color=COLORS[name],
+                va="top",
+            )
+        axes[-1].set_xlabel("Time within window (s)")
+        fig.text(0.01, 0.01, footer, fontsize=8, color="#444444")
+        fig.tight_layout(rect=(0, 0.03, 1, 0.95))
+        stacked = out_dir / f"{stem}_stacked_XYZ.png"
+        fig.savefig(stacked, facecolor="white")
+        plt.close(fig)
+        paths["stacked"] = (
+            str(stacked.relative_to(_REPO)) if stacked.is_relative_to(_REPO) else str(stacked)
         )
-    axes[-1].set_xlabel("Time within window (s)")
-    fig.text(0.01, 0.01, footer, fontsize=8, color="#444444")
-    fig.tight_layout(rect=(0, 0.03, 1, 0.95))
-    stacked = out_dir / f"{stem}_stacked_XYZ.png"
-    fig.savefig(stacked, facecolor="white")
-    plt.close(fig)
-    paths["stacked"] = (
-        str(stacked.relative_to(_REPO)) if stacked.is_relative_to(_REPO) else str(stacked)
-    )
     return paths
 
 
@@ -227,7 +228,12 @@ def main() -> int:
     ap.add_argument("--mhealth-n-samples", type=int, default=500)
     ap.add_argument("--subject", type=int, default=101)
     ap.add_argument("--activity", default="walking")
-    ap.add_argument("--also-stacked", action="store_true", default=True)
+    ap.add_argument(
+        "--also-stacked",
+        action="store_true",
+        default=False,
+        help="Also write a stacked XYZ composite (default: separate X/Y/Z only)",
+    )
     args = ap.parse_args()
 
     if args.source == "mhealth":
@@ -270,8 +276,14 @@ def main() -> int:
         subtitle=subtitle,
         footer=footer,
         stem=stem,
+        include_stacked=bool(args.also_stacked),
     )
-    payload = {"meta": meta, "outputs": paths, "layout": "three_separate_axis_pngs_plus_stacked"}
+    payload = {
+        "meta": meta,
+        "outputs": paths,
+        "layout": "three_separate_axis_pngs"
+        + ("_plus_stacked" if args.also_stacked else ""),
+    }
     out_json = args.out_dir / f"{stem}_manifest.json"
     args.out_dir.mkdir(parents=True, exist_ok=True)
     out_json.write_text(json.dumps(payload, indent=2) + "\n")

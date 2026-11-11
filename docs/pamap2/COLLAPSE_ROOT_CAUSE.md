@@ -28,7 +28,7 @@ On fit **s101**, walking also fails (0/5) but goes mainly to **ascending_stairs*
 | ID | Result | Note |
 |---|---|---|
 | **C1** running attractor | **REJECT** | Walk/run errors → Nordic (105) / stairs (101); not running |
-| **C2** RL kills gait contrast | **OPEN** | Needs RAW matched confusion (Task 2); RL alone already shows walk≡Nordic on 105 |
+| **C2** RL kills gait contrast | **ACCEPT (amplifies)** | RAW Colab ckpt on 105: walk **10/22** correct, **12→Nordic**. RL ckpt: walk **0/22**, **22→Nordic**. Same failure mode; radial-log makes it worse |
 | **C3** loss weights backfire | **LIKELY** | standing×8 + walk/run×4 with **no Nordic boost** → Nordic becomes the unboosted gait dump / over-predicted mode |
 | **C4** schedule/support | **PARTIAL** | Fit walk support tiny on 101 (5); after reopen rope also on **102, 109**; walk still missing on **108, 109** |
 | **C5** features inseparable | **OPEN** | Linear probe pending; behavior is consistent with walk/Nordic/run occupying one gait cluster |
@@ -38,9 +38,18 @@ On fit **s101**, walking also fails (0/5) but goes mainly to **ascending_stairs*
 
 Fixed-12 macro averages in zeros for walking/rope (and weak standing/running). With **walking F1 = 0** even on fit 101 and held-out 105, the 0.70 objective is unreachable until gait separation is fixed.
 
-## One controlled fix (Task 5 — next)
+## RAW vs RL (s105, matched windows)
 
-**Do this first (exactly one lever):** reweight CE so **walking ≥ Nordic** and **Nordic is not the free gait sink** — e.g. lower standing boost (8→2), raise walking (4→8), add mild Nordic under-weight or explicit walk-vs-Nordic margin. New experiment ID only; do not overwrite this ckpt.
+| Arm | Macro-F1 | Walk correct | Walk→Nordic | Pred mode |
+|---|---:|---:|---:|---|
+| RAW Colab (`11bece83…`) | **0.668** | 10/22 | 12 | ironing |
+| RL standing-loco (`223c36a5…`) | 0.489 | **0/22** | **22** | Nordic_walking |
+
+## One controlled fix (Task 5)
+
+**Lever (exactly one):** reweight CE on a **new** RL experiment ID so walking is prioritized over Nordic and standing×8 is dialed down — e.g. standing 8→2, walking 4→8, Nordic boost 0.5. Do not overwrite existing ckpts.
+
+**Parallel note:** RAW already nearer 0.70 with walk partially alive; after reweight smoke, prefer promoting the preprocess that clears walk F1>0.30.
 
 Then re-eval 105 walking F1 gate (>0.30) before any V_B depth train.
 

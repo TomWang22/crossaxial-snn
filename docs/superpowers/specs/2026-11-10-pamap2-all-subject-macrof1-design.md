@@ -23,14 +23,19 @@ Current radial-log standing/loco arm (`fp=223c36a5dbed1d44`, 5082 steps):
 | 102 | sealed | — |
 | 109 | unused | — |
 
-**Failure locus on 105 (and similarly elsewhere):** locomotion collapse, not “dead static”:
+**Failure locus:** locomotion / posture-loco collapse, not “dead static”:
 
-- walking **0.00**, rope **0.00**, standing **0.22**, running **0.13**
-- lying/sitting/cycling/stairs/ironing remain usable
+| Subject | standing | walking | running | Nordic | rope | macro |
+|--------:|---------:|--------:|--------:|------:|-----:|------:|
+| 105 held-out | 0.22 | **0.00** | 0.13 | 0.39 | **0.00** | 0.489 |
+| 101 fit | 0.72 | **0.00** | 0.84 | 0.21 | 0.67 | 0.606 |
+| 106 fit | 0.44 | 0.29 | 0.89 | 0.79 | **0.00** | 0.711 |
 
-So the bottleneck is **class-conditional decision surface / preprocess / weighting**, not “erratic LIF plots” (those are sparse 0.1 s bins on a 10 s window — already pinned).
+**Critical:** walking F1 = **0 even on fit subject 101**. This is **not** only cross-subject transfer failure — the decision surface already fails to reserve a walking region in-sample under the current RL arm.
 
-RAW Colab 1-layer arm previously reached **~0.67** on 105 — closer than radial-log **0.49**. Depth alone is not the first lever.
+Prior probe evidence (`POST_PROBE_DIAGNOSIS.md`): collapse often **absorbs mass into running** (high spike-rate attractor); pipeline/label audits **PASS** — not a CE/index bug. Erratic 0.1 s LIF plots are **ruled out** as the recognition cause.
+
+RAW Colab 1-layer previously ~**0.67** on 105 vs RL **0.49**. Depth alone is not the first lever — **collapse RCA is.**
 
 ---
 
@@ -98,22 +103,50 @@ Independent LIF ×3 → spike sum-pool → 4 temporal bins → Linear(12)
 
 ---
 
-## 4. Three-step execution plan
+## 4. Collapse RCA (must pin before depth / LOSO)
 
-### Step 1 — Diagnose + reopen (1 shared Conv, V_A)
+**Target classes:** standing, walking, running, rope_jumping (also track Nordic_walking as walk-adjacent).
 
-**Goal:** find why locomotion dies; get walking F1 off zero before changing depth.
+### 4.1 Hypotheses to accept/reject (in order)
+
+| ID | Hypothesis | How we test | Reject if |
+|---|---|---|---|
+| **C1** | **High-rate attractor:** walk/Nordic/rope logits lose to **running** (feature ‖·‖ tracks spikes/s) | Confusion matrices; corr(spikes/s, running logit); predicted-count histogram | Running is not the dominant wrong label for walk windows |
+| **C2** | **Preprocess destroys gait contrast:** radial-log makes walk≈run/Nordic in occupancy | Matched RAW vs RL encode of same walk/run keys; input px/s + plane OR overlap; linear probe on frozen features | RAW and RL show same confusion pattern |
+| **C3** | **Loss weighting backfires:** standing×8 / run×4 starves walking or over-pushes run | Ablate boosts on frozen schedule (one factor at a time); compare walk/stand/run F1 | Ablation does not move walk F1 |
+| **C4** | **Schedule / support:** too few walk exposures or rope only on 101; pure windows atypical | Exposure counts per class; rope geography after reopen 102/109 | Exposures adequate and balanced yet walk still 0 |
+| **C5** | **Features inseparable:** Bresenham+1Conv+LIF features linearly mix walk/run | Cached features → multinomial LogReg / nearest-centroid on fit keys | Linear probe separates walk well (→ readout/train dynamics problem) |
+| **C6** | **Standing confused with static-hand tasks** (iron/sit) not with loco | Confusion rows for standing | Standing errors go to run/walk instead |
+
+**Pinned root cause deliverable:** one short `COLLAPSE_ROOT_CAUSE.md` that names the winning hypothesis (or ranked mix), with confusion figures for **101 (fit)** and **105 (held-out)** at minimum, then all-9 after reopen.
+
+### 4.2 Required artifacts (blocker for Step 2/3)
+
+- Confusion matrix + “where did true walking go?” bar for each evaluated subject  
+- Spike-rate / feature-norm vs predicted class scatter  
+- Same-window RAW vs RL input comparison for walk vs run  
+- Schedule exposure table after all-9 reopen  
+
+**Do not** start V_B full train or claim LOSO progress until C1–C5 have accept/reject notes.
+
+---
+
+## 5. Three-step execution plan
+
+### Step 1 — Diagnose + reopen (1 shared Conv, V_A) + collapse RCA
+
+**Goal:** pin **why** walk/rope/stand/run collapse; get walking F1 off zero before changing depth.
 
 1. **Eligibility rebuild** for subjects **101–109** under both `raw_xyz` and `radiallog_with_gravity`.
-2. **Struggling-class audit** (all subjects): confusion matrices + per-class F1; spotlight walking / standing / running / Nordic / rope.
-3. **Input sanity for fail classes:** input px/s, lit-frac, gravity norm, corr(in,LIF) — reuse erratic-LIF tooling.
+2. **Collapse RCA pack** (§4): confusion + attractor + RAW/RL feature probe on current RL ckpt **and** best RAW ckpt.
+3. **Input sanity for fail classes:** input px/s, lit-frac, gravity norm, corr(in,LIF) — reuse erratic-LIF tooling (encoder-alive check only).
 4. **Matched A/B on identical schedules** (named experiment IDs, no overwrite):
    - Arm `diag_raw_va_all9_…`
    - Arm `diag_radiallog_va_all9_…`
-   - Same seed, same shared 1-layer init family, same weighted CE starting point (standing/walk/run/vacuum boosts), then **one** controlled weight tweak if walking still 0.
-5. **Gate to Step 2:** held-out walking F1 **> 0.30** on at least one preprocess **or** clear written proof that preprocess is not the lever (then proceed to depth with eyes open).
+   - Same seed, same shared 1-layer init family; apply **one** controlled fix from RCA (weighting **or** preprocess **or** norm) — not all at once.
+5. **Gate to Step 2:** (a) `COLLAPSE_ROOT_CAUSE.md` pinned, and (b) walking F1 **> 0.30** on a held-out subject under the chosen fix **or** written proof the remaining gap is capacity/depth (C5 reject).
 
-**Success metric for Step 1 (diagnostic, not final claim):** identify winning preprocess + which classes remain confused.
+**Success metric for Step 1:** known cause of collapse + winning preprocess/fix — not the final all-subject claim.
 
 ### Step 2 — Architecture depth only if needed (V_B, still shared)
 
@@ -139,7 +172,7 @@ Independent LIF ×3 → spike sum-pool → 4 temporal bins → Linear(12)
 
 ---
 
-## 5. Struggling-classifier investigation (runs every step)
+## 6. Struggling-classifier investigation (runs every step)
 
 For each subject × step checkpoint:
 
@@ -157,7 +190,7 @@ with an `OPEN.html` that links Step 1/2/3 results + architecture diagrams.
 
 ---
 
-## 6. What we will not do
+## 7. What we will not do
 
 - Overwrite sealed Colab / RAW standing-loco trees while iterating.
 - Claim “all subjects > 0.70” from fit resubstitution or a single 105 number.
@@ -168,11 +201,12 @@ with an `OPEN.html` that links Step 1/2/3 results + architecture diagrams.
 
 ---
 
-## 7. Deliverables checklist
+## 8. Deliverables checklist
 
 - [ ] Design approved (this file)
 - [ ] Implementation plan (`docs/superpowers/plans/…`)
 - [ ] All-9 eligibility manifests (RAW + radial-log)
+- [ ] **`COLLAPSE_ROOT_CAUSE.md`** (walk/stand/run/rope) with accept/reject on C1–C6
 - [ ] Step 1 A/B train + struggling-class report
 - [ ] Step 2 V_B train **iff** gate says so
 - [ ] Step 3 9-fold LOSO table; pass/fail vs min macro-F1 > 0.70
@@ -181,6 +215,8 @@ with an `OPEN.html` that links Step 1/2/3 results + architecture diagrams.
 
 ---
 
-## 8. Immediate next action after approval
+## 9. Immediate next action after approval
 
-Invoke **writing-plans** to break Step 1 into executable tasks (manifest rebuild → audit → A/B runners → report), then execute Step 1 before any V_B full train.
+Invoke **writing-plans** to break Step 1 into:  
+**collapse RCA (confusion + attractor + RAW/RL probe) → all-9 manifest → one controlled fix A/B → report**  
+then execute that before any V_B full train.

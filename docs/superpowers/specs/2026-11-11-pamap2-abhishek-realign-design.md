@@ -1,7 +1,7 @@
 # PAMAP2 Abhishek realign — locked design
 
 **Date:** 2026-11-11  
-**Status:** draft for Tom review (implement only after approval)  
+**Status:** approved + implemented for kink-check (2026-11-11); 5-fold still deferred  
 **Supersedes (mainline):** `2026-11-10-pamap2-all-subject-macrof1-design.md` and Step-1 all9 / Nordic-reweight / early 5-fold path  
 **Keeps as archive only:** prior chest × 12-class × radial-log collapse RCA (useful history; not the new training target)
 

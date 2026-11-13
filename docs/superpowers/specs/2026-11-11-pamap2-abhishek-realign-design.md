@@ -63,7 +63,8 @@ Readout: `Linear(…, 8)`. Macro-F1 = **fixed-8** with `zero_division=0`.
 ### 2.4 Sample rate
 
 - Native PAMAP2: 100 Hz.
-- Mainline experiment knob: **resample to 30 Hz** (anti-aliased) for train-time / model-capacity.
+- Mainline train rate: **30 Hz** (anti-aliased `resample_poly` from native 100 Hz) — Abhishek guidance; experiment id `snn_hand8_raw_train_30hz`.
+- 100 Hz arm archived under `snn_hand8_raw_train/` (too slow: T=1001 ≈ 90 s/step on MPS).
 - Document exact filter + rate in every experiment JSON; never silent.
 
 ### 2.5 Preprocess

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Hand IMU x 8-class x pure x RAW full train (Abhishek realign).
+"""Hand IMU x 8-class x pure x RAW train (Abhishek realign).
 
 Pre-encodes occupancy once, then trains with walk oversampling.
 Hold out subject 105 for fixed-8 macro-F1 (not LOSO / not 5-fold).
 
+Abhishek 30 Hz: pass ``--target-hz 30`` (anti-aliased resample before encode).
+
 Usage:
   python scripts/run_pamap2_snn_hand8_raw_train.py --device mps --preflight
-  python scripts/run_pamap2_snn_hand8_raw_train.py --device mps --i-approve-launch
+  python scripts/run_pamap2_snn_hand8_raw_train.py --device mps --i-approve-launch --target-hz 30
 """
 
 from __future__ import annotations
@@ -40,13 +42,12 @@ from crossaxial_snn.encoder import encode_window
 from crossaxial_snn.events_to_frames import events_to_occupancy_frames
 from crossaxial_snn.firing_diagnostic import weight_fingerprint
 from crossaxial_snn.pamap2_multisubject_101_106 import GAIN, LR
+from crossaxial_snn.resample_rate import resample_accel
 from crossaxial_snn.three_branch import CrossAxialThreeBranch, ThreeBranchConfig
 
 REPO = _REPO
 MANIFEST = REPO / "outputs/pamap2/verification/eligibility_hand8_pure/eligible_for_training_manifest.json"
 PROTOCOL = REPO / "data/raw/pamap2/PAMAP2_Dataset/Protocol"
-EXP_ID = "snn_hand8_raw_train"
-OUT = REPO / "outputs/pamap2/experiments" / EXP_ID
 FIT = (101, 102, 103, 104, 106, 107, 108)
 HOLD = 105
 SENSOR = Pamap2SensorSpec(location="hand", stream="acc16")
@@ -54,6 +55,7 @@ N_CLASSES = 8
 WALK_ID = 4
 WALK_OVERSAMPLE = 24  # scarce pure-hand walks
 CHECKPOINT_EVERY = 50
+SOURCE_HZ = 100.0
 
 
 def _encode(accel: np.ndarray):
@@ -64,10 +66,11 @@ def _cfg() -> ThreeBranchConfig:
     return ThreeBranchConfig(n_classes=N_CLASSES, share_conv=True)
 
 
-def _window_cache_key(w: dict) -> str:
+def _window_cache_key(w: dict, *, target_hz: float) -> str:
+    hz_tag = f"{int(round(target_hz))}hz"
     return (
         f"s{int(w['subject_id'])}_a{int(w['activity_id'])}_"
-        f"{int(w['start_index'])}_{int(w['end_index'])}"
+        f"{int(w['start_index'])}_{int(w['end_index'])}_{hz_tag}"
     )
 
 
@@ -79,21 +82,28 @@ def load_accel_cache(subject_ids: tuple[int, ...]) -> dict[int, np.ndarray]:
     return out
 
 
-def _encode_one(args: tuple) -> tuple[str, str]:
-    """Worker: encode one window to npz; returns (key, path_str)."""
-    key, path_str, accel, activity_id = args
+def _encode_one(args: tuple) -> tuple[str, str, int]:
+    """Worker: optional resample + encode one window; returns (key, path_str, T)."""
+    key, path_str, accel, activity_id, source_hz, target_hz = args
     path = Path(path_str)
     if path.is_file():
-        return key, path_str
-    xy, yz, xz = _encode(accel)
+        z = np.load(path)
+        return key, path_str, int(z["xy"].shape[0])
+    accel_use = accel
+    if abs(float(source_hz) - float(target_hz)) > 1e-12:
+        accel_use = resample_accel(accel, source_hz=float(source_hz), target_hz=float(target_hz))
+    xy, yz, xz = _encode(accel_use)
     np.savez_compressed(
         path,
         xy=xy.astype(np.uint8),
         yz=yz.astype(np.uint8),
         xz=xz.astype(np.uint8),
         activity_id=int(activity_id),
+        source_hz=float(source_hz),
+        target_hz=float(target_hz),
+        n_samples=int(accel_use.shape[0]),
     )
-    return key, path_str
+    return key, path_str, int(xy.shape[0])
 
 
 def ensure_occ_cache(
@@ -102,6 +112,8 @@ def ensure_occ_cache(
     cache_dir: Path,
     *,
     workers: int = 4,
+    source_hz: float = SOURCE_HZ,
+    target_hz: float = SOURCE_HZ,
 ) -> dict[str, Path]:
     from concurrent.futures import ProcessPoolExecutor, as_completed
 
@@ -109,7 +121,7 @@ def ensure_occ_cache(
     jobs = []
     paths: dict[str, Path] = {}
     for w in windows:
-        key = _window_cache_key(w)
+        key = _window_cache_key(w, target_hz=target_hz)
         path = cache_dir / f"{key}.npz"
         paths[key] = path
         if path.is_file():
@@ -117,22 +129,34 @@ def ensure_occ_cache(
         sid = int(w["subject_id"])
         s0, s1 = int(w["start_index"]), int(w["end_index"])
         accel = np.asarray(accel_by_subj[sid][s0:s1], dtype=np.float64).copy()
-        jobs.append((key, str(path), accel, int(w["activity_id"])))
+        jobs.append((key, str(path), accel, int(w["activity_id"]), source_hz, target_hz))
 
     if not jobs:
-        print(f"  occ_cache already warm n={len(windows)}", flush=True)
+        print(f"  occ_cache already warm n={len(windows)} hz={target_hz}", flush=True)
         return paths
 
-    print(f"  occ_cache encoding {len(jobs)} / {len(windows)} with workers={workers}", flush=True)
+    print(
+        f"  occ_cache encoding {len(jobs)} / {len(windows)} "
+        f"@ {source_hz}->{target_hz} Hz workers={workers}",
+        flush=True,
+    )
     done = 0
+    t_samples = []
     with ProcessPoolExecutor(max_workers=workers) as ex:
         futs = [ex.submit(_encode_one, job) for job in jobs]
         for fut in as_completed(futs):
-            key, path_str = fut.result()
+            key, path_str, t_len = fut.result()
             paths[key] = Path(path_str)
+            t_samples.append(t_len)
             done += 1
             if done % 25 == 0 or done == len(jobs):
-                print(f"  occ_cache {done}/{len(jobs)}", flush=True)
+                print(f"  occ_cache {done}/{len(jobs)} last_T={t_len}", flush=True)
+    if t_samples:
+        print(
+            f"  occ_cache T stats min={min(t_samples)} max={max(t_samples)} "
+            f"median={int(np.median(t_samples))}",
+            flush=True,
+        )
     return paths
 
 
@@ -174,12 +198,14 @@ def eval_hold(
     paths: dict[str, Path],
     label_to_index: dict[int, int],
     device: torch.device,
+    *,
+    target_hz: float,
 ) -> dict:
     model.eval()
     yt, yp = [], []
     with torch.no_grad():
         for i, w in enumerate(hold_wins):
-            planes = load_planes(paths[_window_cache_key(w)], device)
+            planes = load_planes(paths[_window_cache_key(w, target_hz=target_hz)], device)
             out = model(planes[0], planes[1], planes[2])
             pred = int(out.logits.argmax(dim=-1).item())
             yt.append(label_to_index[int(w["activity_id"])])
@@ -215,6 +241,30 @@ def main() -> int:
     ap.add_argument("--epochs", type=int, default=1)
     ap.add_argument("--max-steps", type=int, default=0, help="optional cap after schedule build")
     ap.add_argument("--workers", type=int, default=4, help="process workers for occupancy cache")
+    ap.add_argument(
+        "--resume-step",
+        type=int,
+        default=0,
+        help="skip schedule[:resume_step] and load checkpoint_last.pt (1-based completed steps)",
+    )
+    ap.add_argument(
+        "--fp-every",
+        type=int,
+        default=50,
+        help="weight fingerprint only every N steps (was every step; that syncs MPS→CPU)",
+    )
+    ap.add_argument(
+        "--target-hz",
+        type=float,
+        default=30.0,
+        help="encoder rate after anti-aliased resample from native 100 Hz (Abhishek: 30)",
+    )
+    ap.add_argument(
+        "--source-hz",
+        type=float,
+        default=SOURCE_HZ,
+        help="native PAMAP2 rate before resample",
+    )
     args = ap.parse_args()
 
     if not args.preflight and not args.i_approve_launch:
@@ -222,8 +272,13 @@ def main() -> int:
     if not MANIFEST.is_file():
         raise SystemExit(f"missing manifest {MANIFEST}")
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    cache_dir = OUT / "occ_cache"
+    target_hz = float(args.target_hz)
+    source_hz = float(args.source_hz)
+    hz_tag = int(round(target_hz))
+    exp_id = f"snn_hand8_raw_train_{hz_tag}hz" if abs(target_hz - 100.0) > 1e-9 else "snn_hand8_raw_train"
+    out = REPO / "outputs/pamap2/experiments" / exp_id
+    out.mkdir(parents=True, exist_ok=True)
+    cache_dir = out / "occ_cache"
     man = json.loads(MANIFEST.read_text())
     label_to_index, _ = default_label_map(ABHISHEK_ACTIVITY_IDS)
 
@@ -232,7 +287,7 @@ def main() -> int:
     fit_wins = sorted(fit_wins, key=lambda w: (w["activity_id"], w["subject_id"], w["start_index"]))
     hold_wins = sorted(hold_wins, key=lambda w: (w["activity_id"], w["start_index"]))
     print(
-        f"fit={len(fit_wins)} hold={len(hold_wins)} walk_fit="
+        f"exp={exp_id} target_hz={target_hz} fit={len(fit_wins)} hold={len(hold_wins)} walk_fit="
         f"{sum(1 for w in fit_wins if int(w['activity_id'])==WALK_ID)}",
         flush=True,
     )
@@ -250,7 +305,14 @@ def main() -> int:
 
     print(f"encoding occupancy cache n={len(to_cache)} → {cache_dir}", flush=True)
     t_cache0 = time.time()
-    paths = ensure_occ_cache(to_cache, accel, cache_dir, workers=max(1, args.workers))
+    paths = ensure_occ_cache(
+        to_cache,
+        accel,
+        cache_dir,
+        workers=max(1, args.workers),
+        source_hz=source_hz,
+        target_hz=target_hz,
+    )
     print(f"cache done in {time.time()-t_cache0:.1f}s", flush=True)
 
     device = torch.device(args.device)
@@ -259,6 +321,7 @@ def main() -> int:
     opt = torch.optim.Adam(model.parameters(), lr=LR)
     weights = class_weights(fit_wins, label_to_index).to(device)
     fp0 = weight_fingerprint(model)
+    fp_cached = fp0
 
     schedule: list[dict] = []
     for ep in range(1 if args.preflight else max(1, args.epochs)):
@@ -268,11 +331,27 @@ def main() -> int:
     elif args.max_steps > 0:
         schedule = schedule[: args.max_steps]
 
+    start_step = 0  # 0-based index into schedule
+    if args.resume_step > 0:
+        ckpt_path = out / "checkpoint_last.pt"
+        if not ckpt_path.is_file():
+            raise SystemExit(f"--resume-step requires {ckpt_path}")
+        blob = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        model.load_state_dict(blob["model"])
+        model.to(device)
+        start_step = int(args.resume_step)
+        if start_step >= len(schedule):
+            raise SystemExit(f"resume_step {start_step} >= schedule {len(schedule)}")
+        print(f"RESUMING from step {start_step} / {len(schedule)} fp={blob.get('fp')}", flush=True)
+
     meta = {
-        "exp_id": EXP_ID,
+        "exp_id": exp_id,
         "sensor": "hand/acc16",
         "classes": list(ABHISHEK_ACTIVITY_IDS),
         "preprocess": "raw_xyz",
+        "source_hz": source_hz,
+        "target_hz": target_hz,
+        "resample": "scipy.signal.resample_poly" if abs(source_hz - target_hz) > 1e-12 else "none",
         "n_fit_unique": len(fit_wins),
         "n_hold": len(hold_wins),
         "n_schedule_steps": len(schedule),
@@ -283,54 +362,79 @@ def main() -> int:
         },
         "fp0": fp0,
         "manifest_sha256": man.get("manifest_sha256"),
-        "note": "hand8 realign train — held-out 105 report only; not LOSO / not 5-fold",
+        "resume_step": int(args.resume_step),
+        "fp_every": int(args.fp_every),
+        "note": (
+            "hand8 realign train — Abhishek 30 Hz when target_hz=30 — "
+            "held-out 105 report only; not LOSO / not 5-fold"
+        ),
     }
-    (OUT / "TRAIN_META.json").write_text(json.dumps(meta, indent=2) + "\n")
-    print(json.dumps({k: meta[k] for k in ("n_schedule_steps", "n_fit_unique", "walk_oversample")}, indent=2), flush=True)
+    (out / "TRAIN_META.json").write_text(json.dumps(meta, indent=2) + "\n")
+    print(
+        json.dumps(
+            {
+                k: meta[k]
+                for k in (
+                    "exp_id",
+                    "target_hz",
+                    "n_schedule_steps",
+                    "n_fit_unique",
+                    "walk_oversample",
+                    "resume_step",
+                    "fp_every",
+                )
+            },
+            indent=2,
+        ),
+        flush=True,
+    )
 
     t0 = time.time()
-    log_path = OUT / "train.log"
+    log_path = out / "train.log"
+    fp_every = max(1, int(args.fp_every))
     with log_path.open("a") as log:
-        for step, w in enumerate(schedule):
-            planes = load_planes(paths[_window_cache_key(w)], device)
+        log.write(
+            f"# resume_step={start_step} fp_every={fp_every} "
+            f"target_hz={target_hz} t0={time.time()}\n"
+        )
+        for step in range(start_step, len(schedule)):
+            w = schedule[step]
+            planes = load_planes(paths[_window_cache_key(w, target_hz=target_hz)], device)
             y = torch.tensor([label_to_index[int(w["activity_id"])]], device=device)
             model.train()
             opt.zero_grad(set_to_none=True)
-            out = model(planes[0], planes[1], planes[2])
-            loss = F.cross_entropy(out.logits, y, weight=weights)
+            out_m = model(planes[0], planes[1], planes[2])
+            loss = F.cross_entropy(out_m.logits, y, weight=weights)
             loss.backward()
             opt.step()
+            step_1 = step + 1
+            if step_1 % fp_every == 0 or step_1 == len(schedule):
+                fp_cached = weight_fingerprint(model)
             line = (
-                f"step={step+1}/{len(schedule)} loss={loss.item():.4f} "
+                f"step={step_1}/{len(schedule)} loss={loss.item():.4f} "
                 f"class={ABHISHEK_ACTIVITY_NAMES[int(w['activity_id'])]} "
-                f"fp={weight_fingerprint(model)}"
+                f"T={planes[0].shape[1]} fp={fp_cached}"
             )
             print(line, flush=True)
             log.write(line + "\n")
             log.flush()
-            if (step + 1) % CHECKPOINT_EVERY == 0 or step + 1 == len(schedule):
-                ckpt = OUT / f"checkpoint_step_{step+1}.pt"
-                torch.save(
-                    {
-                        "model": model.state_dict(),
-                        "cfg": _cfg().__dict__,
-                        "step": step + 1,
-                        "fp": weight_fingerprint(model),
-                    },
-                    ckpt,
-                )
-                torch.save(
-                    {
-                        "model": model.state_dict(),
-                        "cfg": _cfg().__dict__,
-                        "step": step + 1,
-                        "fp": weight_fingerprint(model),
-                    },
-                    OUT / "checkpoint_last.pt",
-                )
+            if step_1 % CHECKPOINT_EVERY == 0 or step_1 == len(schedule):
+                if step_1 % fp_every != 0:
+                    fp_cached = weight_fingerprint(model)
+                payload = {
+                    "model": model.state_dict(),
+                    "cfg": _cfg().__dict__,
+                    "step": step_1,
+                    "fp": fp_cached,
+                    "target_hz": target_hz,
+                }
+                torch.save(payload, out / f"checkpoint_step_{step_1}.pt")
+                torch.save(payload, out / "checkpoint_last.pt")
 
     print("full held-out 105 eval…", flush=True)
-    metrics = eval_hold(model, hold_wins, paths, label_to_index, device)
+    metrics = eval_hold(
+        model, hold_wins, paths, label_to_index, device, target_hz=target_hz
+    )
     summary = {
         **meta,
         **metrics,
@@ -339,7 +443,7 @@ def main() -> int:
         "preflight": bool(args.preflight),
         "approved_launch": bool(args.i_approve_launch),
     }
-    (OUT / "RESULTS.json").write_text(json.dumps(summary, indent=2) + "\n")
+    (out / "RESULTS.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2), flush=True)
 
     # Gate note
@@ -348,8 +452,9 @@ def main() -> int:
         "macro_f1": metrics["macro_f1_fixed_8_s105"],
         "pred_mode_frac": metrics["pred_mode_count"] / max(1, metrics["n_eval"]),
         "single_class_dump": (metrics["pred_mode_count"] / max(1, metrics["n_eval"])) > 0.6,
+        "target_hz": target_hz,
     }
-    (OUT / "GATES.json").write_text(json.dumps(gate, indent=2) + "\n")
+    (out / "GATES.json").write_text(json.dumps(gate, indent=2) + "\n")
     print("GATES", json.dumps(gate), flush=True)
     return 0
 

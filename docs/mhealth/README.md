@@ -1,5 +1,24 @@
 # MHEALTH track (Sergey)
 
+## Completed subject-held-out experiments
+
+The current research uses five test participants (1-5), five distinct validation
+participants (6-10) and eight training participants per fold. All fifteen
+model/fold fits and held-out tests are complete. Mean subject macro-F1 is
+0.6010 for the baseline, 0.5850 for Vision and 0.5810 for the matched 3x3
+baseline marker follow-up. The two comparisons answer separate questions.
+
+- [Combined research report](../../report/mhealth_complete_research_results.pdf)
+- [Baseline/Vision methods and results](../../report/mhealth_larger_budget_results.md)
+- [Matched 1x1/3x3 marker results](../../report/mhealth_marker_size_results.md)
+- [Saved predictions, learning curves and verification evidence](../../report/data/README.md)
+
+The sections below describe the earlier loader and single-participant
+development experiments. Their settings and scores are retained as historical
+evidence and should not be substituted for the current five-fold results.
+
+## Earlier development experiments
+
 The raw right-forearm loader is verified on all ten MHEALTH recordings.
 It returns 500-sample XYZ windows in g, activity IDs, fixed class indices,
 and participant IDs. See methodology.md for the window and label policy.

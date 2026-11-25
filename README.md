@@ -6,7 +6,7 @@ Conv2d+LIF core, and **two active dataset tracks** plus an archived UCI HAR pilo
 | Track | Owner | Status |
 |-------|--------|--------|
 | **PAMAP2** | Tom | Loader + local verification complete; full training **not** started |
-| **MHEALTH** | Sergey | Model selected on development participant 9 (macro-F1 0.6349); frozen final evaluation on participant 10: macro-F1 0.7753, accuracy 79.51% (97/122); not LOSO |
+| **MHEALTH** | Sergey | Five-fold subject-held-out evaluation complete: mean macro-F1 0.6010 baseline, 0.5850 Vision; matched 3x3 baseline marker follow-up 0.5810. [Research results](report/mhealth_complete_research_results.pdf) |
 | **UCI HAR Week 1 / Stage A** | Pilot (historical) | Frozen; archived report + checkpoints |
 
 Encoder mapping stays **`G_MAX=2.5`**, 224×224. PAMAP2 raw accel is **m/s² → g**
@@ -14,6 +14,12 @@ Encoder mapping stays **`G_MAX=2.5`**, 224×224. PAMAP2 raw accel is **m/s² →
 UCI checkpoints load with `share_conv=False`.
 
 ## Two-track layout
+
+The current MHEALTH results cover fifteen completed model/fold fits and fifteen
+held-out tests. See the [baseline/Vision comparison](report/mhealth_larger_budget_results.md),
+[matched marker comparison](report/mhealth_marker_size_results.md) and
+[saved predictions and learning curves](report/data/README.md). Earlier
+single-participant and UCI HAR results remain historical development studies.
 
 ```text
 configs/{pamap2,mhealth}/

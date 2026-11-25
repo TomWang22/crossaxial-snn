@@ -1,0 +1,41 @@
+{
+  "selections": [
+    {
+      "fold": 1,
+      "test_subject": 1,
+      "selected_epoch": 2,
+      "validation_macro_f1": 0.5719423855485236,
+      "checkpoint_sha256": "5744224ce5f73fb640ea4a19d105651c978a458f323ffe091ce8d655b1fade19"
+    },
+    {
+      "fold": 2,
+      "test_subject": 2,
+      "selected_epoch": 5,
+      "validation_macro_f1": 0.4482475206159417,
+      "checkpoint_sha256": "ae405ed516053bcc4a973580835c11cf5d0d02944ebffbb9ab5a030b60daf2b4"
+    },
+    {
+      "fold": 3,
+      "test_subject": 3,
+      "selected_epoch": 9,
+      "validation_macro_f1": 0.7043290043290044,
+      "checkpoint_sha256": "904e5ee984fc430449607989b359dec700edb8ca5e88994d369a651b4504f3f0"
+    },
+    {
+      "fold": 4,
+      "test_subject": 4,
+      "selected_epoch": 23,
+      "validation_macro_f1": 0.8104982756257244,
+      "checkpoint_sha256": "b5b88f36b202c3922b78d8bd6c608f4f98a240c709b4eac9e28b87c0a759baaf"
+    },
+    {
+      "fold": 5,
+      "test_subject": 5,
+      "selected_epoch": 7,
+      "validation_macro_f1": 0.764230097836236,
+      "checkpoint_sha256": "4c49e48ae09d3cb19f619cc470ec8a668bb45bd018b987fda176b6d5ad0d0844"
+    }
+  ],
+  "test_feedback_used_for_selection": false,
+  "previous_test_results_already_viewed": true
+}

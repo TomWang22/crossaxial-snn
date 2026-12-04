@@ -1,0 +1,96 @@
+{
+  "selections": [
+    {
+      "model": "baseline",
+      "fold": 1,
+      "test_subject": 1,
+      "selected_epoch": 2,
+      "validation_macro_f1": 0.6303076803844067,
+      "checkpoint_sha256": "e0c4adc4fa51a67a211e1a73630b43e3357085c6a848f024e45023c595e678b4",
+      "stop_reason": "validation_early_stopping"
+    },
+    {
+      "model": "baseline",
+      "fold": 2,
+      "test_subject": 2,
+      "selected_epoch": 1,
+      "validation_macro_f1": 0.40850087776624505,
+      "checkpoint_sha256": "8f725841bd1d941b527fc83180f7613e08f69a73e5ea7347811c5c6ab78dae5f",
+      "stop_reason": "validation_early_stopping"
+    },
+    {
+      "model": "baseline",
+      "fold": 3,
+      "test_subject": 3,
+      "selected_epoch": 3,
+      "validation_macro_f1": 0.7729916986833983,
+      "checkpoint_sha256": "7598e96127c21a17ef12161d41ae136656551c76c97eec61857ec47cb0d24746",
+      "stop_reason": "validation_early_stopping"
+    },
+    {
+      "model": "baseline",
+      "fold": 4,
+      "test_subject": 4,
+      "selected_epoch": 30,
+      "validation_macro_f1": 0.8200041669560387,
+      "checkpoint_sha256": "8efe8f7f9e27522d170747f3f0a0b36f3743db9638c5e7c87cd7aa327405fae8",
+      "stop_reason": "validation_early_stopping"
+    },
+    {
+      "model": "baseline",
+      "fold": 5,
+      "test_subject": 5,
+      "selected_epoch": 21,
+      "validation_macro_f1": 0.9081860168816692,
+      "checkpoint_sha256": "f92c57882780cdc9b07b664fd5bf19c9459dcdb234624a155aa732d071ebb09c",
+      "stop_reason": "validation_early_stopping"
+    },
+    {
+      "model": "vision",
+      "fold": 1,
+      "test_subject": 1,
+      "selected_epoch": 2,
+      "validation_macro_f1": 0.7906796375695897,
+      "checkpoint_sha256": "1cd215fc0929044ad6472f641420260efb7fa91e0e54dc4e3008e4d7a3a2354d",
+      "stop_reason": "validation_early_stopping"
+    },
+    {
+      "model": "vision",
+      "fold": 2,
+      "test_subject": 2,
+      "selected_epoch": 1,
+      "validation_macro_f1": 0.5070081433717798,
+      "checkpoint_sha256": "b0475cc330c037abe9dcaee4c44d84f5bb75ecf6c5d2253bef162d96e034789f",
+      "stop_reason": "validation_early_stopping"
+    },
+    {
+      "model": "vision",
+      "fold": 3,
+      "test_subject": 3,
+      "selected_epoch": 8,
+      "validation_macro_f1": 0.8734269938815392,
+      "checkpoint_sha256": "4045ae22d26a07f90ad4a155781a702de778942162c65c5ed100cd920948cf33",
+      "stop_reason": "validation_early_stopping"
+    },
+    {
+      "model": "vision",
+      "fold": 4,
+      "test_subject": 4,
+      "selected_epoch": 3,
+      "validation_macro_f1": 0.7817301682274945,
+      "checkpoint_sha256": "97e3e32f018058e4ffd6ddd614579c2cb64f8a4531212581dfc6b326f6ed2792",
+      "stop_reason": "validation_early_stopping"
+    },
+    {
+      "model": "vision",
+      "fold": 5,
+      "test_subject": 5,
+      "selected_epoch": 15,
+      "validation_macro_f1": 0.7868091463805423,
+      "checkpoint_sha256": "559b01112720420b5f8cf8e6c423d395ab7f301f2c53e1a8aff3147ff8baeef5",
+      "stop_reason": "validation_early_stopping"
+    }
+  ],
+  "test_feedback_used_for_selection": false,
+  "caution": "Earlier two-epoch exploratory results were already viewed; these later runs are a predeclared follow-up, not a newly unseen test set."
+}

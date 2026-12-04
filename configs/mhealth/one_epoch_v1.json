@@ -1,0 +1,6 @@
+{
+  "epochs": 1,
+  "checkpoint_every_windows": 10,
+  "max_process_rss_gib": 4.0,
+  "max_invocation_seconds": 7200
+}

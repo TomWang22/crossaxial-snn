@@ -1,8 +1,8 @@
-# MHEALTH scaffold only — data not present; no runs claimed.
+# MHEALTH raw-loader baseline. Historical filename retained for existing links.
 # Exclusive paths: data/raw/mhealth, configs/mhealth, outputs/mhealth, docs/mhealth.
 dataset: mhealth
 owner: sergey
-status: scaffold
+status: raw_loader
 paths:
   raw: data/raw/mhealth
   config: configs/mhealth
@@ -11,15 +11,38 @@ paths:
   verification: outputs/mhealth/verification
   experiments: outputs/mhealth/experiments
 sensor:
-  location: chest
+  location: right_lower_arm
   stream: acc
+  original_xyz_columns_0based: [14, 15, 16]
+  original_label_column_0based: 23
+  raw_units: m/s^2
+  encoder_units: g
+  standard_gravity_ms2: 9.80665
+  sample_rate_hz: 50
 window:
   duration_s: 10.0
   hop_s: 5.0
+  samples: 500
+  hop_samples: 250
+  edge_trim_samples_each_end: 100
+  bounds: half_open
+  majority_threshold: 0.7
+  activity_ids: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+preprocessing: raw_ms2_to_g
+optional_filter_verification:
+  lowpass_cutoff_hz: 0.5
+  bandpass_cutoffs_hz: [0.5, 12.0]
+  butter_order_argument: 4
+  implementation: ba_filtfilt_axis0_default_padding
+  scope: full_participant_recording_before_trimming
+  radial_log_applied: false
 model:
   share_conv: true
-  n_classes: null  # set after label inventory
+  n_classes: 11
+  gain: 2.0  # Apply after occupancy generation, not to raw acceleration.
   reuse_shared_package: true  # import crossaxial_snn; do not copy
 notes: >
-  Populate data/raw/mhealth/ before implementing the real loader.
-  Do not invent scores or windows. Do not write into outputs/pamap2 or UCI trees.
+  Raw loading is the default. The filter_signals option additionally returns
+  separate bandpass_g and lowpass_g windows using the advisor's filters.
+  Radial-log is implemented in mhealth_signal_processing.py. The working
+  participant split and CPU pilot settings are in development_v1.json.

@@ -1,0 +1,155 @@
+{
+  "identity": {
+    "config": {
+      "protocol": "mhealth_batched_larger_budget_v1",
+      "seed": 0,
+      "sample_rate_hz": 30,
+      "window_steps": 300,
+      "image_size": 224,
+      "planes": [
+        "XY",
+        "YZ",
+        "XZ"
+      ],
+      "folds": [
+        {
+          "number": 1,
+          "validation": 6,
+          "test": 1
+        },
+        {
+          "number": 2,
+          "validation": 7,
+          "test": 2
+        },
+        {
+          "number": 3,
+          "validation": 8,
+          "test": 3
+        },
+        {
+          "number": 4,
+          "validation": 9,
+          "test": 4
+        },
+        {
+          "number": 5,
+          "validation": 10,
+          "test": 5
+        }
+      ],
+      "max_epochs": 100,
+      "min_epochs": 15,
+      "patience": 10,
+      "min_delta": 0.001,
+      "pilot_epochs": 3,
+      "learning_rate_candidates": [
+        0.0003,
+        0.001,
+        0.003
+      ],
+      "benchmark_batches": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32,
+        64
+      ],
+      "benchmark_timed_steps": 2,
+      "max_estimated_minimum_hours": 6.0,
+      "checkpoint_every_windows": 25,
+      "precision": "float32",
+      "optimizer": "Adam",
+      "learning_rate_schedule": "constant after per-fold validation selection",
+      "early_stopping": "No validation macro-F1 improvement >min_delta for patience epochs after min_epochs; maximum cap is budget-limited, not proof of convergence.",
+      "comparison_scope": "Complete pipelines: original nonpersistentbaseline vs persistent-tipvision; encoder and deeperLIFthresholds also differ.",
+      "batch_selection_scope": "Engineering-only profiling on fold1 training, which includes other folds test subjects; profiling models discarded and no held-out accuracy/F1 used for batch selection.",
+      "test_role": "All10model/foldselections frozen before first newheldouttest. Previous exploratorytestresults alreadyknown.",
+      "batch_size": 4,
+      "checkpoint_steps": null,
+      "model": "vision"
+    },
+    "fingerprints": {
+      "source_sha256": {
+        "scripts/run_mhealth_batched.py": "cf4caa5eee9d94f1a96eae93957e2144a297ca27d71b0e53facd77a2efb2e04c",
+        "src/crossaxial_snn/__init__.py": "533f7de37580785cce70afeb121c915c3c307f12a3c918fd78da4e34baef0d97",
+        "src/crossaxial_snn/conv_lif_branch.py": "a77be5e745afbabb542f934e7c56f7dfbfe390bcec30bd228da04a564fc6470b",
+        "src/crossaxial_snn/datasets/__init__.py": "936313f9707d7363d0fc90c704c829866c12fb2da1c066573702641db3ed6272",
+        "src/crossaxial_snn/datasets/mhealth.py": "69a2c74e236b4d33fab3fe7871db2a1696e443015bfe5ae47b60daf2088f7750",
+        "src/crossaxial_snn/datasets/mhealth_protocol.py": "5244034eeb3f1335c244f5ebcd187b7b2a172a53c17977edaca52bdd31f95c1e",
+        "src/crossaxial_snn/datasets/mhealth_signal_processing.py": "d50adb8d053e7aee9c695de7816df3ffde322ffa915bf92eab8d2f9c92ef15f8",
+        "src/crossaxial_snn/datasets/pamap2.py": "111249cef542b8796b6162efa461b506900bc3a733a108960c425abee6cd6c34",
+        "src/crossaxial_snn/delta_encoding.py": "9b9da3a5d064885794b44afca0e3a4bda87cd1c8f4af85c5337eed3ef290e796",
+        "src/crossaxial_snn/encoder.py": "8231585aebdbbaa720f0098f60ac856c93c757b3d34284701bf1414f3405f22b",
+        "src/crossaxial_snn/encoder_pipeline.py": "1b5204e51a63a236541647b776fbd2b49b240152ef943d628976046fc8bc7d3a",
+        "src/crossaxial_snn/events_to_frames.py": "9500267b4aac513ad0388b43e78f9d0aea90ca751dd88843a669772c281bcd98",
+        "src/crossaxial_snn/mhealth_baseline_batched.py": "744f787e3705fa5a104b7b363abc3d5cddac2954bafdc15837bfba3410225bf3",
+        "src/crossaxial_snn/mhealth_encoding.py": "77c15a6f5c6e1b4d64b2f771f57689e3c83a6f84954cc9ed6b5e693521f28abd",
+        "src/crossaxial_snn/mhealth_error_inspection.py": "b6c988e848e5871ad4090c9fef4c06f3d61ffafd95654b63a21edee6d40a701d",
+        "src/crossaxial_snn/mhealth_evaluation.py": "96fd8087d2da65f3706d5bc8d8ffc0c071694e6659501dd13bb3588b91c4b58b",
+        "src/crossaxial_snn/mhealth_losocv.py": "e85050e5437e77ab3d5feb7b490a31d5b39fa0709ec4857a8c7e44b3601bb50a",
+        "src/crossaxial_snn/mhealth_pilot.py": "978d7ff292cfda3e183a1b68b45721bcc21a58618a58c42c8c344b9a0232a627",
+        "src/crossaxial_snn/mhealth_training.py": "fcab6e26e7eb9b00d9708ccc6d7b5991cbec577c2bbc06480a2bb7ff9167b5b5",
+        "src/crossaxial_snn/mhealth_vision.py": "139a37373a8cd93ab06ec25123124aa10f12078d059fd69caebdc2c9d3237b18",
+        "src/crossaxial_snn/mhealth_vision_batched.py": "afd8d8e140c4526ec37de4e554e6ff96c36b940f126a5eb30aa12a1df7cbef66",
+        "src/crossaxial_snn/paths.py": "46a10fa978dec00df7c68058567cffb15365025416ce9f771ada460d7a740ae7",
+        "src/crossaxial_snn/spike_activity.py": "09280a62df4b6b3312da06b3c866b642aa3ae61bc554ea44dd859802f3a3ff22",
+        "src/crossaxial_snn/spike_metrics.py": "23eabf565416176bb84c8ee8742b8c6e81708f4b5b131f7cac6b4b48fb26a317",
+        "src/crossaxial_snn/synthetic_learning.py": "cce4f20108e3e4678078bace60d5621b5ea5ebd4b15854d3c71d2366a6ba2f48",
+        "src/crossaxial_snn/three_branch.py": "459e51149f629ac9a0961a895d21e806c759acd9e3186afd11cabd72e825ca70",
+        "src/crossaxial_snn/uci_har.py": "16313768c1f1c2607b05b1fa449c19250cf59aa6b0f371ff0adc275755e69bd6",
+        "src/crossaxial_snn/uci_har_calibration.py": "27ba186b0feee7a8f1e710a7d54ca72aca03b2b609f08a106fe3812096686505",
+        "src/crossaxial_snn/uci_har_feasibility.py": "82d36704be0079d5c5fc00fdeaad29d5a55d4a3505b4ea393fb463b8d3b7fedd",
+        "src/crossaxial_snn/uci_har_learning_pilot.py": "42af131b0d3301afecc32df06992d4a52b73a6fd7232fc30c176c4896b7f1c84",
+        "src/crossaxial_snn/uci_har_micro_learning.py": "b14ee481aa97bf166248ec70450ef0cd81e8586978454603495249f3ff3ce040",
+        "src/crossaxial_snn/uci_har_pilot.py": "37dc3835a191f686c1ab87eecba2f97eabb309eb7d450eda8675368bcd7e0563",
+        "src/crossaxial_snn/uci_har_probe.py": "26b2982a2f26108d1316e7ab6a6d1580aa3c901566b79ff05ad4ba750dc4136f",
+        "src/crossaxial_snn/uci_har_recognition.py": "c6b0edd2e30fa674c291bc90526f7fc38d6d17cf89f70197b019c66d9f2c5c30",
+        "src/crossaxial_snn/uci_har_representative.py": "c755af7d7da199c1e72bd4daadfaa10288c73bc6bd50c2e11de6056868072a0f",
+        "src/crossaxial_snn/uci_har_stage_a.py": "45adceb4493a43727397fc93868f0b7b307a76345789e5d270188e88e5b46703",
+        "src/crossaxial_snn/uci_har_stage_a_run.py": "27f158c96d9c7211c241a412d9da5608e4f483d737af1b633bab509f00bf9ab2",
+        "src/crossaxial_snn/uci_har_stage_a_supervisor.py": "f4624db9c8fe7fcca2e4c37ae698c5a45b16a581f7d7b6da4c07fac07ffc3078",
+        "src/crossaxial_snn/viz_planes.py": "a18e8fed239e97be7dec7ff95a2ddaeeaa4ec620c0609a645cf252be3e9db3d2",
+        "src/crossaxial_snn/windowing.py": "b4e3247be2f9e5bd34b0ddd4efed276f2c22795e4c75aa15a9ec3945bef0b738"
+      },
+      "versions": {
+        "torch": "2.14.1+cu130",
+        "numpy": "2.4.6",
+        "scipy": "1.16.3",
+        "snntorch": "1.0.0"
+      },
+      "python": "3.13.16",
+      "gpu": "Tesla T4"
+    }
+  },
+  "fold": 3,
+  "model": "vision",
+  "chosen_learning_rate": 0.001,
+  "candidates": [
+    {
+      "learning_rate": 0.0003,
+      "best_validation_macro_f1": 0.6931101556101557,
+      "best_validation_loss": 0.5927171928884284,
+      "best_epoch": 3,
+      "last_checkpoint_sha256": "bc1b59e5d81a4315dd02464fa067505fd59f2b7e59aa726ce7c5deb8acfaa243"
+    },
+    {
+      "learning_rate": 0.001,
+      "best_validation_macro_f1": 0.709469696969697,
+      "best_validation_loss": 0.5196344580362187,
+      "best_epoch": 2,
+      "last_checkpoint_sha256": "56d22529110d9d6ca63f2e0b1f7d5c2c82bd61207f00c5e5a13c9b7d46edf722"
+    },
+    {
+      "learning_rate": 0.003,
+      "best_validation_macro_f1": 0.6500707304865521,
+      "best_validation_loss": 0.6790400113062403,
+      "best_epoch": 3,
+      "last_checkpoint_sha256": "466fc5482046de27505e532989f44443f06a06e8fcf452e0b6ae216c4a418050"
+    }
+  ],
+  "criterion": "Highest validation macro-F1 during 3-epoch per-fold pilot; tie: lower validation loss.",
+  "test_used": false
+}

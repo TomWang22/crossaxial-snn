@@ -1,0 +1,17 @@
+{
+  "protocol": "MHEALTH development split v1",
+  "subjects": {
+    "fit": [1, 2, 3, 4, 5, 6, 7, 8],
+    "development": [9],
+    "final_test": [10]
+  },
+  "seed": 0,
+  "cpu_threads": 2,
+  "input_gain": 2.0,
+  "learning_rate": 0.001,
+  "pilot_subject": 1,
+  "pilot_activity_ids": [1, 4, 7, 11],
+  "max_pilot_peak_rss_gib": 4.0,
+  "max_pilot_elapsed_s": 180,
+  "notes": "Working split selected before fitting. Pilot uses four pure-label windows from fit subject 1 only. Resource limits are checked between steps, not hard caps during a step. No recognition metric or final-test access in the pilot."
+}

@@ -1,0 +1,283 @@
+{
+  "snapshot_date_local": "2026-11-11",
+  "purpose": "Integrity baseline before new LOSOCV implementation; hashes only, not duplicate file backups",
+  "git_branch": "mhealth-sergey",
+  "git_head": "00b6d7538d0ccbc60335ae40609fb9cbcbbd2829",
+  "preexisting_untracked": [
+    "scripts/plot_mhealth_xyz_window.py"
+  ],
+  "versions": {
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "torch": "2.15.0",
+    "snntorch": "1.0.0",
+    "pytest": "9.2.0"
+  },
+  "legacy_experiment_directories": [
+    "cpu_pilot_v6hxdvel",
+    "epoch1_4e_q_on4",
+    "epoch1_mean_xyz_80jwq19c",
+    "epoch1_raw_xyz_p4q8h_i1",
+    "epoch2_mean_xyz_hv8ncc94",
+    "epoch2_mtdpc13d",
+    "final_test_v1"
+  ],
+  "files": {
+    "README.md": {
+      "sha256": "6e8bb3ccce95025f70662934bbe8ebdf0a87906be1abf963af6ce94f90b05884",
+      "size_bytes": 3349
+    },
+    "configs/mhealth/development_v1.json": {
+      "sha256": "6f89cc287f62772ef7c8ec00dcfe48469147dd04bf4f5b15013dc594ce181154",
+      "size_bytes": 600
+    },
+    "configs/mhealth/one_epoch_v1.json": {
+      "sha256": "2a2e7428e9efaa594953b1557bddd335d55140533295f6524fb0e316f40de6f2",
+      "size_bytes": 116
+    },
+    "configs/mhealth/scaffold.yaml": {
+      "sha256": "1b6809abc4298fed54b2914118d30dbec7ba4b7ad613825101c87800350834e6",
+      "size_bytes": 1597
+    },
+    "data/raw/mhealth/MHEALTHDATASET/mHealth_subject1.log": {
+      "sha256": "da8d1bbf644a206886333f945a1dd7fe5081382b3bb3ee42821f08ad765732e4",
+      "size_bytes": 30019680
+    },
+    "data/raw/mhealth/MHEALTHDATASET/mHealth_subject10.log": {
+      "sha256": "382d3d7b58e1fe24679fb241fd7e48ce1992757f6b1b237a56cd660e8f1fabda",
+      "size_bytes": 18500501
+    },
+    "data/raw/mhealth/MHEALTHDATASET/mHealth_subject2.log": {
+      "sha256": "20e288750fe9f4f0495686fabf1500bfe655a549f0d2c3a9be5aa6456461b8f1",
+      "size_bytes": 24446574
+    },
+    "data/raw/mhealth/MHEALTHDATASET/mHealth_subject3.log": {
+      "sha256": "90ead135c9fa9f1188e3b1f7afc0c95899a0614a15917cf3590f52923d6e03fd",
+      "size_bytes": 22788438
+    },
+    "data/raw/mhealth/MHEALTHDATASET/mHealth_subject4.log": {
+      "sha256": "3b66f87a292f4cc457aea18cb7e15a10c18055c803df27f5284c6a1c5751a469",
+      "size_bytes": 21833916
+    },
+    "data/raw/mhealth/MHEALTHDATASET/mHealth_subject5.log": {
+      "sha256": "380e526a85bde64baebd1d1a2478c4cfad947a4ab994c8b39b8dcda195f78a30",
+      "size_bytes": 22285024
+    },
+    "data/raw/mhealth/MHEALTHDATASET/mHealth_subject6.log": {
+      "sha256": "4b8bc81186229e096937f37f9ae070017ee653005b21f88fcd0504e9195f8926",
+      "size_bytes": 18243582
+    },
+    "data/raw/mhealth/MHEALTHDATASET/mHealth_subject7.log": {
+      "sha256": "5e372b2fad64a3ebaadd103ec09cde68d448ef5b707b010d02f438b8b9203b1f",
+      "size_bytes": 19460454
+    },
+    "data/raw/mhealth/MHEALTHDATASET/mHealth_subject8.log": {
+      "sha256": "c6ddb8926be4c193890a28cc84cafe35c16a4bc14f23c3e696d504643652a61b",
+      "size_bytes": 24087426
+    },
+    "data/raw/mhealth/MHEALTHDATASET/mHealth_subject9.log": {
+      "sha256": "fa68f90a9dfeda47abce41ebc1dec8ce55f66dc56d513ab90a6ae20ad045f2c9",
+      "size_bytes": 25148835
+    },
+    "docs/mhealth/README.md": {
+      "sha256": "edb737b14a1d4b269943b90336d3686abf25f0300f7d3848a84f7f3b0fc464b8",
+      "size_bytes": 9416
+    },
+    "docs/mhealth/methodology.md": {
+      "sha256": "3b6e25b838901c41415086120d8d618c8e45bafcdd758d84912eb4818afb9850",
+      "size_bytes": 6563
+    },
+    "docs/mhealth/results.md": {
+      "sha256": "0242d6c4bbe03be4917ab8da1c483d4e4af1189835c26bc3b07d7785f5d83817",
+      "size_bytes": 14239
+    },
+    "outputs/mhealth/experiments/cpu_pilot_v6hxdvel/checkpoint.pt": {
+      "sha256": "829c88f4e7ca8b81b9590a24573f54095b5faa7d2a216452835e040ed95abb12",
+      "size_bytes": 222482
+    },
+    "outputs/mhealth/experiments/cpu_pilot_v6hxdvel/report.json": {
+      "sha256": "020621b88eb883eeb82d3fa9952e9beedc2d06c4d445ed3909fe4690f4b77004",
+      "size_bytes": 4870
+    },
+    "outputs/mhealth/experiments/epoch1_4e_q_on4/checkpoint.pt": {
+      "sha256": "1a9cc75579f3a78a3de2b838c2353adc166affa9035af31dafc3c5a8049500c5",
+      "size_bytes": 311186
+    },
+    "outputs/mhealth/experiments/epoch1_4e_q_on4/report.json": {
+      "sha256": "e9751f8ecfd07ce2a00db2b225770a83e16edc7f6635320557bac3146d4bcb6e",
+      "size_bytes": 250731
+    },
+    "outputs/mhealth/experiments/epoch1_mean_xyz_80jwq19c/checkpoint.pt": {
+      "sha256": "387f0770ee0b8f44236abd15aa4a5c8e5fae597786973b01d3ce8c8c704ca0ab",
+      "size_bytes": 312798
+    },
+    "outputs/mhealth/experiments/epoch1_mean_xyz_80jwq19c/report.json": {
+      "sha256": "941e4a95de4dbf53029b8aba3456e8ad9692b68863f67d6ab0e19945655caee3",
+      "size_bytes": 250766
+    },
+    "outputs/mhealth/experiments/epoch1_raw_xyz_p4q8h_i1/checkpoint.pt": {
+      "sha256": "9c4db2018af9667fb998412d2e1a52db6674982c581b3485045ed01c762c50e1",
+      "size_bytes": 311250
+    },
+    "outputs/mhealth/experiments/epoch1_raw_xyz_p4q8h_i1/report.json": {
+      "sha256": "6e2b88816062206d87cba90b82f53dcce8c46ba00275b3a632b19eacb9779edf",
+      "size_bytes": 250995
+    },
+    "outputs/mhealth/experiments/epoch2_mean_xyz_hv8ncc94/checkpoint.pt": {
+      "sha256": "1a78d7467962f17ecb6d1a203e5830c7b6ea6b85f47867c633faaab059b639a3",
+      "size_bytes": 313118
+    },
+    "outputs/mhealth/experiments/epoch2_mean_xyz_hv8ncc94/report.json": {
+      "sha256": "926a9c34cb11d7e6d3b26bfbe332b685d6bb662145a4304887263720488a7bf4",
+      "size_bytes": 251652
+    },
+    "outputs/mhealth/experiments/epoch2_mtdpc13d/checkpoint.pt": {
+      "sha256": "5b093339db0059aa8def8075d9760f2aa2825deafc94df5e24d9d663291143b2",
+      "size_bytes": 311570
+    },
+    "outputs/mhealth/experiments/epoch2_mtdpc13d/report.json": {
+      "sha256": "38c1dc3ca5465450cdd8c494297ffe75584eee1f65bb7437334363f0da2340d3",
+      "size_bytes": 251652
+    },
+    "outputs/mhealth/experiments/final_test_v1/final_confusion_matrix.png": {
+      "sha256": "d74b45f776431f1a77f7c10d7a11ac2191990f607056d1fd3797239c7e563a78",
+      "size_bytes": 122070
+    },
+    "outputs/mhealth/experiments/final_test_v1/report.json": {
+      "sha256": "b9decb3c2fd5f7efcf6e884ba8083421fbcf1e561c6f03370c6214a9ac58be1b",
+      "size_bytes": 63058
+    },
+    "pyproject.toml": {
+      "sha256": "61085c24b2076b25b84ec3c9fc1286914bd1371c7663906c4aa6b55c6c7a4dd1",
+      "size_bytes": 612
+    },
+    "scripts/check_mhealth_posture_baseline.py": {
+      "sha256": "4b530b31136f35869587aba92292fb06fa1148dbabbcfe4c5a742e617f02efa6",
+      "size_bytes": 2772
+    },
+    "scripts/compare_mhealth_postures.py": {
+      "sha256": "e4ee98adb14e72a5cdea385de341ee75d0cd8505d5cea11f9d89fe5f12d36fe5",
+      "size_bytes": 1927
+    },
+    "scripts/evaluate_mhealth_final.py": {
+      "sha256": "72287d744a9f8427a057699cee97a475ed373eecbc6c23a79fa7972d4da33ea7",
+      "size_bytes": 513
+    },
+    "scripts/inspect_mhealth_window.py": {
+      "sha256": "711bc7ace88922eb81b0a2a2caf434feaa71e8f38cc5fc7b6be438eaa30a4eb8",
+      "size_bytes": 1540
+    },
+    "scripts/mhealth_status.py": {
+      "sha256": "f2de2f86f349d6b0646f184cdacf124a3f99c97630652b65958e985e1f7246f7",
+      "size_bytes": 4647
+    },
+    "scripts/pilot_mhealth_training.py": {
+      "sha256": "28ac094d4dd9fd8cc38c588642dbd4ef4b568a00f287b06076814106b7d85dee",
+      "size_bytes": 185
+    },
+    "scripts/plot_mhealth_xyz_window.py": {
+      "sha256": "cfc975be013a6f6fc4ba98d9732a9558035a7fafb3eb1999c607d0a075373093",
+      "size_bytes": 2614
+    },
+    "scripts/train_mhealth_epoch.py": {
+      "sha256": "1e7a2b4816b3f24899dab2e68e4561c25cf9c2e9e74c77edbe179a83b9e04f17",
+      "size_bytes": 1000
+    },
+    "scripts/verify_mhealth_preprocessing.py": {
+      "sha256": "abd035adfafb5fa01f1e56e524e032e2bd34471c2fc4c3eeaa729bc5aaba37ce",
+      "size_bytes": 4071
+    },
+    "scripts/verify_mhealth_radiallog.py": {
+      "sha256": "426bf33051c8881c443d65cf8aed2aaf117c8f25413d1bcb4b4b7a531e31be10",
+      "size_bytes": 5437
+    },
+    "scripts/verify_mhealth_snn.py": {
+      "sha256": "f95b39eb061599350ef419c17a49a9d8f30b9a0aa09b613430747d62ffa94704",
+      "size_bytes": 6715
+    },
+    "src/crossaxial_snn/datasets/mhealth.py": {
+      "sha256": "69a2c74e236b4d33fab3fe7871db2a1696e443015bfe5ae47b60daf2088f7750",
+      "size_bytes": 8815
+    },
+    "src/crossaxial_snn/datasets/mhealth_signal_processing.py": {
+      "sha256": "d50adb8d053e7aee9c695de7816df3ffde322ffa915bf92eab8d2f9c92ef15f8",
+      "size_bytes": 3986
+    },
+    "src/crossaxial_snn/encoder.py": {
+      "sha256": "8231585aebdbbaa720f0098f60ac856c93c757b3d34284701bf1414f3405f22b",
+      "size_bytes": 7456
+    },
+    "src/crossaxial_snn/events_to_frames.py": {
+      "sha256": "9500267b4aac513ad0388b43e78f9d0aea90ca751dd88843a669772c281bcd98",
+      "size_bytes": 6294
+    },
+    "src/crossaxial_snn/mhealth_evaluation.py": {
+      "sha256": "96fd8087d2da65f3706d5bc8d8ffc0c071694e6659501dd13bb3588b91c4b58b",
+      "size_bytes": 14399
+    },
+    "src/crossaxial_snn/mhealth_pilot.py": {
+      "sha256": "978d7ff292cfda3e183a1b68b45721bcc21a58618a58c42c8c344b9a0232a627",
+      "size_bytes": 11336
+    },
+    "src/crossaxial_snn/mhealth_training.py": {
+      "sha256": "fcab6e26e7eb9b00d9708ccc6d7b5991cbec577c2bbc06480a2bb7ff9167b5b5",
+      "size_bytes": 20366
+    },
+    "src/crossaxial_snn/paths.py": {
+      "sha256": "46a10fa978dec00df7c68058567cffb15365025416ce9f771ada460d7a740ae7",
+      "size_bytes": 5030
+    },
+    "src/crossaxial_snn/spike_metrics.py": {
+      "sha256": "23eabf565416176bb84c8ee8742b8c6e81708f4b5b131f7cac6b4b48fb26a317",
+      "size_bytes": 7068
+    },
+    "src/crossaxial_snn/three_branch.py": {
+      "sha256": "459e51149f629ac9a0961a895d21e806c759acd9e3186afd11cabd72e825ca70",
+      "size_bytes": 24047
+    },
+    "src/crossaxial_snn/uci_har_calibration.py": {
+      "sha256": "27ba186b0feee7a8f1e710a7d54ca72aca03b2b609f08a106fe3812096686505",
+      "size_bytes": 29581
+    },
+    "src/crossaxial_snn/uci_har_feasibility.py": {
+      "sha256": "82d36704be0079d5c5fc00fdeaad29d5a55d4a3505b4ea393fb463b8d3b7fedd",
+      "size_bytes": 23339
+    },
+    "src/crossaxial_snn/uci_har_representative.py": {
+      "sha256": "c755af7d7da199c1e72bd4daadfaa10288c73bc6bd50c2e11de6056868072a0f",
+      "size_bytes": 32007
+    },
+    "src/crossaxial_snn/viz_planes.py": {
+      "sha256": "a18e8fed239e97be7dec7ff95a2ddaeeaa4ec620c0609a645cf252be3e9db3d2",
+      "size_bytes": 5532
+    },
+    "tests/test_mhealth.py": {
+      "sha256": "20c527edfcfdbb6882996e0834c4005c92d455040d329c874eaa9fe9aa0bcc18",
+      "size_bytes": 4897
+    },
+    "tests/test_mhealth_evaluation.py": {
+      "sha256": "dce8b3b8cb4337fd203a188f5c44c32f2dfa24e7dc451308d99da1a4eacc1e22",
+      "size_bytes": 8631
+    },
+    "tests/test_mhealth_pilot.py": {
+      "sha256": "eb584e9c27ac0c87c1fcbb02fa4c6eede731e81354a1e15ecd31b3b4f1405c7a",
+      "size_bytes": 10363
+    },
+    "tests/test_mhealth_radiallog.py": {
+      "sha256": "18070f53a7000308371994b5c63a77a53cc602987ea77cee03332a15b541e7ac",
+      "size_bytes": 2766
+    },
+    "tests/test_mhealth_scaffold.py": {
+      "sha256": "76488606faa04d7b264dd9ef7696aedebd569760efa1d75799e8b6bd1a766bfd",
+      "size_bytes": 991
+    },
+    "tests/test_mhealth_signal_processing.py": {
+      "sha256": "8c631141390dd31ee1ab42698c6f74a06cabc893eabbdaa64ebd99e8609aa6f3",
+      "size_bytes": 3246
+    },
+    "tests/test_mhealth_training.py": {
+      "sha256": "b8e96f79ae29ab41dd1c25b6eaa09e42693d14bc82a252dcd8f05e447cbff052",
+      "size_bytes": 12344
+    }
+  }
+}

@@ -8,6 +8,7 @@ from crossaxial_snn.spike_metrics import (
     compute_spike_metrics,
     moving_spike_rate,
     occupied_cell_count,
+    unique_spatial_pixels,
 )
 
 
@@ -41,6 +42,12 @@ def test_plane_isolation_and_occupied_cells():
     frames[2, 0, 1, 1] = 1
     frames[2, 0, 2, 2] = 1
     assert occupied_cell_count(frames) == 3
+    # Unique spatial collapses time: light same pixel on two timesteps → 1 spatial
+    timed = np.zeros((2, 1, 4, 4), dtype=np.float64)
+    timed[0, 0, 1, 1] = 1
+    timed[1, 0, 1, 1] = 1
+    assert occupied_cell_count(timed) == 2
+    assert unique_spatial_pixels(timed) == 1
 
 
 def test_moving_spike_rate_hand_checked():

@@ -97,7 +97,7 @@ def test_bresenham_includes_endpoints_and_zero_length() -> None:
 
 def test_stationary_persistent_tip_every_timestep() -> None:
     accel = _stationary(8, value=0.0)
-    events = encode_window(accel)
+    events = encode_window(accel, persistent_tip=True)
     # Persistent tip: one event per plane per timestep while still.
     assert events.shape == (24,)  # 8 × 3
     assert set(events["t"].tolist()) == set(range(8))
@@ -108,7 +108,7 @@ def test_stationary_persistent_tip_every_timestep() -> None:
 def test_zero_length_move_emits_persistent_tip() -> None:
     # Explicit two-sample still window — tip on both samples.
     accel = np.array([[0.1, -0.2, 0.3], [0.1, -0.2, 0.3]], dtype=np.float64)
-    events = encode_window(accel)
+    events = encode_window(accel, persistent_tip=True)
     assert events.shape == (6,)
     assert set(events["t"].tolist()) == {0, 1}
 
@@ -208,7 +208,7 @@ def test_independent_windows_reset_pen() -> None:
         dtype=np.float64,
     )
     events_a = encode_window(window_a)
-    events_b = encode_window(window_b)
+    events_b = encode_window(window_b, persistent_tip=True)
 
     # Persistent tip: still window B emits tip at t=0 and t=1 (3 planes × 2).
     assert events_b.shape == (6,)

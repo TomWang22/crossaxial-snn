@@ -147,7 +147,12 @@ def compute_plane_spike_metrics(
 
 
 def occupied_cell_count(frames: np.ndarray) -> int:
-    """Count distinct ``(t, row, col)`` occupied cells in ``(T,1,H,W)`` or ``(T,H,W)``."""
+    """Count active ``(t, row, col)`` cells in ``(T,1,H,W)`` or ``(T,H,W)``.
+
+    This is the **time-indexed** occupancy mass: after binarizing each
+    timestep, sum over ``(t, row, col)``. Alias name in reports:
+    ``occupied_time_cells``.
+    """
     arr = np.asarray(frames)
     if arr.ndim == 4 and arr.shape[1] == 1:
         binary = arr[:, 0] > 0
@@ -156,6 +161,49 @@ def occupied_cell_count(frames: np.ndarray) -> int:
     else:
         raise ValueError(f"unexpected frame shape {arr.shape}")
     return int(binary.sum())
+
+
+def unique_spatial_pixels(frames: np.ndarray) -> int:
+    """Count distinct ``(row, col)`` visited in any timestep.
+
+    Collapses time with OR, then sums spatial pixels. Not interchangeable
+    with ``occupied_cell_count`` / ``occupied_time_cells``.
+    """
+    arr = np.asarray(frames)
+    if arr.ndim == 4 and arr.shape[1] == 1:
+        binary = arr[:, 0] > 0
+    elif arr.ndim == 3:
+        binary = arr > 0
+    else:
+        raise ValueError(f"unexpected frame shape {arr.shape}")
+    return int(np.any(binary, axis=0).sum())
+
+
+def plane_occupancy_report(
+    xy: np.ndarray, yz: np.ndarray, xz: np.ndarray
+) -> dict[str, object]:
+    """Both occupancy definitions for three SNN input planes."""
+    planes = {"xy": xy, "yz": yz, "xz": xz}
+    time_cells = {name: occupied_cell_count(f) for name, f in planes.items()}
+    spatial = {name: unique_spatial_pixels(f) for name, f in planes.items()}
+    return {
+        "occupied_time_cells": {
+            **time_cells,
+            "total": int(sum(time_cells.values())),
+            "definition": (
+                "sum over planes of active (timestep, row, column) after "
+                "binary OR within each timestep; matches occupied_cell_count"
+            ),
+        },
+        "unique_spatial_pixels": {
+            **spatial,
+            "total": int(sum(spatial.values())),
+            "definition": (
+                "sum over planes of distinct (row, column) visited across "
+                "any timestep (OR over time)"
+            ),
+        },
+    }
 
 
 def moving_spike_rate(

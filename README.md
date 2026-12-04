@@ -1,90 +1,80 @@
-# Cross-Axial SNN
+# Cross-axial trajectory encoding
 
-One Git repository, **shared** trajectory encoder / occupancy / shared-weight
-Conv2d+LIF core, and **two active dataset tracks** plus an archived UCI HAR pilot.
+Tom Wang and Sergey Semibratov. CS691, Manning College of Information and Computer Sciences, University of Massachusetts Amherst.
 
-| Track | Owner | Status |
-|-------|--------|--------|
-| **PAMAP2** | Tom | Loader + local verification complete; full training **not** started |
-| **MHEALTH** | Sergey | Scaffold (data not present) |
-| **UCI HAR Week 1 / Stage A** | Pilot (historical) | Frozen; archived report + checkpoints |
+Python 3.10 or newer (`requires-python` in `pyproject.toml`).
 
-Encoder mapping stays **`G_MAX=2.5`**, 224×224. PAMAP2 raw accel is **m/s² → g**
-(`/ 9.80665`) before encode. Shared Conv2d (`share_conv=True`) is the default;
-UCI checkpoints load with `share_conv=False`.
+## Install
 
-## Two-track layout
-
-```text
-configs/{pamap2,mhealth}/
-data/raw/{pamap2,mhealth}/
-docs/{pamap2,mhealth}/     + docs/archive/uci_har_week1/
-outputs/{pamap2,mhealth}/  + outputs/uci_har_pilot/ (pointer to frozen Stage A)
-src/crossaxial_snn/         shared encoder, three_branch, spike_metrics, viz, paths
-src/crossaxial_snn/datasets/{pamap2,mhealth}.py
-scripts/verify_pamap2_window.py | scripts/mhealth_status.py
-tests/test_pamap2.py | test_mhealth_scaffold.py | test_track_paths.py | test_uci_har*.py
-```
-
-Track output roots are exclusive. Helpers in `crossaxial_snn.paths` refuse
-cross-track writes (PAMAP2 ↛ MHEALTH / UCI Stage A, and vice versa).
-
-## How to run (local)
+From this directory:
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev,snn]"   # pin numpy<2 if needed for your torch build
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -U pip
+pip install -e ".[dev,snn,reported]"
 ```
 
-**Tom — PAMAP2**
+- `dev`: pytest
+- `snn`: torch and snntorch
+- `reported`: scikit-learn and pandas (needed by the PAMAP2 extract and reported trainer)
+
+`pyproject.toml` pins `numpy>=1.26,<2` and `pandas>=2.0,<2.3` so a current Torch wheel and pandas can install together. Other packages stay unpinned. Record the versions you actually installed with `pip freeze` if you need to match a machine later.
+
+## Shared encoder
+
+`crossaxial_snn.encoder.encode_window(accel, *, image_size=224, persistent_tip=False)`
+
+| Caller | Stationary step |
+| --- | --- |
+| Default / UCI HAR | silent (`persistent_tip=False`) |
+| PAMAP2 proposal-tip trainer | tip kept (`image_size=256`, `persistent_tip=True`) |
+| MHEALTH (Sergey, separate merge) | silent shared encoder by default; Vision may apply its own tip path |
+
+This branch publishes Tom’s UCI HAR and PAMAP2 evaluated paths. Sergey’s full MHEALTH evaluation remains on `mhealth-sergey` / `integration/cs691-final` for a later merge. The MHEALTH scaffold already on `main` is preserved.
+
+## Data you obtain yourself
+
+Raw recordings and checkpoints are not shipped with this source tree.
+
+**PAMAP2.** `scripts/setup_pamap2.py` expects a local zip. Its default path is a local Downloads filename, not a download URL stored in this repository.
 
 ```bash
-python scripts/setup_pamap2.py
-python scripts/verify_pamap2_window.py
-pytest tests/test_pamap2.py tests/test_three_branch.py tests/test_track_paths.py -q
+python scripts/setup_pamap2.py --zip /path/to/the-pamap2-zip
 ```
 
-Docs: [`docs/pamap2/README.md`](docs/pamap2/README.md). Protocol approval is
-required before full subject-held-out training.
+Extracted protocol files belong at `data/raw/pamap2/PAMAP2_Dataset/Protocol/`.
 
-**Sergey — MHEALTH**
+**MHEALTH.** Download used by the batch/marker scripts: `https://archive.ics.uci.edu/static/public/319/mhealth%2Bdataset.zip`. Place `mHealth_subject1.log` through `mHealth_subject10.log` under `data/raw/mhealth/` or `data/raw/mhealth/MHEALTHDATASET/`.
+
+**UCI HAR.** Loader URLs are in `src/crossaxial_snn/uci_har.py`. Dataset page: `https://archive.ics.uci.edu/dataset/240/human+activity+recognition+using+smartphones`. Pass the extracted directory to the loader. The names file records a citation requirement and a non-commercial notice; the dataset page also displays CC BY 4.0. The loader records both and does not choose between them.
+
+## Smoke checks (no full training)
+
+These confirm imports and command wiring. They do not reproduce reported scores.
 
 ```bash
-# Place recordings under data/raw/mhealth/ when available
-python scripts/mhealth_status.py
-pytest tests/test_mhealth_scaffold.py tests/test_track_paths.py -q
-```
-
-Docs: [`docs/mhealth/README.md`](docs/mhealth/README.md). No fabricated data or scores.
-
-**UCI HAR pilot (read-only reproducibility)**
-
-Archived report: `docs/archive/uci_har_week1/`. Stage-A checkpoints remain under
-`outputs/checkpoints/stage_a/` (see `outputs/uci_har_pilot/README.md`).
-
-## Shared quick start
-
-```python
-import numpy as np
-from crossaxial_snn import encode_window, events_to_occupancy_frames
-from crossaxial_snn.three_branch import CrossAxialThreeBranch, ThreeBranchConfig
-
-accel = np.zeros((16, 3))  # (T, 3) in g
-events = encode_window(accel)
-xy, yz, xz = events_to_occupancy_frames(events, t_len=16)
-model = CrossAxialThreeBranch(ThreeBranchConfig(n_classes=12, share_conv=True))
-```
-
-## Docs index
-
-- [`docs/overview.md`](docs/overview.md) — project overview
-- [`docs/architecture_shared_conv.md`](docs/architecture_shared_conv.md) — shared Conv
-- [`docs/migration_summary.md`](docs/migration_summary.md) — what reused / changed / pending
-- [`docs/pamap2/experimental_protocol_v1.md`](docs/pamap2/experimental_protocol_v1.md) — training gate
-
-## Development
-
-```bash
+python -c "from crossaxial_snn.encoder import encode_window; import numpy as np; print(encode_window(np.zeros((4,3))).shape)"
+PYTHONPATH=src python -m crossaxial_snn.uci_har_feasibility --help
+python scripts/run_pamap2_snn_hand8_abhishek_extract_vision3w256_proposal_tip.py --help
+python scripts/mhealth_status.py --inventory
 pytest -q
-# or: PYTHONPATH=src pytest -q
 ```
+
+## Reported experiment entry points
+
+**PAMAP2 fold-1 proposal-tip trainer** (unfiltered hand accelerometer, 256 grid, persistent tip). Refuses to train without `--i-approve-launch`. `--preflight` checks without launching.
+
+```bash
+python scripts/build_pamap2_abhishek_official_extract.py
+python scripts/run_pamap2_snn_hand8_abhishek_extract_vision3w256_proposal_tip.py \
+  --device cpu --fold 1 --batch-size 48 --preflight
+```
+
+Full training (historically CUDA): add `--epochs 4 --i-approve-launch`. Outputs under `outputs/pamap2/experiments/snn_hand8_abhishek_extract_vision3w256_proposal_tip/`.
+
+**UCI HAR preliminary comparison** (trajectory vs per-axis delta). Code lives in `src/crossaxial_snn/uci_har*.py`. Equal-subject means on subjects 2–29 were the reported summary. Exact bit-for-bit reproduction of the published Stage A artifacts is not claimed from this clean source checkout alone; frozen result JSON and checkpoints are not included.
+
+## Limits
+
+Installing the package and passing unit tests does not reproduce the reported PAMAP2, MHEALTH, or UCI scores. Datasets, GPU time, and stored experiment outputs are required for full reproduction and are outside this source archive.

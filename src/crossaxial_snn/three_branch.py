@@ -173,6 +173,8 @@ class ThreeBranchConfig:
     n_temporal_bins: int = 4
     n_classes: int = 4
     share_conv: bool = True
+    # LODO V_B only. Default False preserves E0–E3 / historical checkpoints.
+    readout_layernorm: bool = False
 
     def __post_init__(self) -> None:
         pool_h, pool_w = self.spatial_pool
@@ -253,7 +255,11 @@ def _make_lif(config: ThreeBranchConfig) -> snn.Leaky:
 
 
 class PlaneLIF(nn.Module):
-    """LIF membrane for one plane. Convolution is supplied externally when shared."""
+    """LIF membrane for one plane. Convolution is supplied externally when shared.
+
+    Membrane init uses ``zeros_like`` so state follows the current/input device
+    (CPU, CUDA, or MPS) without hard-coded host allocations.
+    """
 
     def __init__(self, config: ThreeBranchConfig) -> None:
         super().__init__()
@@ -273,6 +279,7 @@ class PlaneLIF(nn.Module):
         mem: Optional[torch.Tensor] = None
         for t in range(currents.size(1)):
             if mem is None:
+                # Device-portable: inherits CUDA/MPS/CPU from currents.
                 mem = torch.zeros_like(currents[:, t])
             spk, mem = self.lif(currents[:, t], mem)
             spike_steps.append(spk)
@@ -428,6 +435,12 @@ class CrossAxialThreeBranch(nn.Module):
             self.yz = PlaneConvLIF(self.config)
             self.xz = PlaneConvLIF(self.config)
         self.readout = nn.Linear(self.feature_count(), self.config.n_classes)
+        if self.config.readout_layernorm:
+            self.readout_layernorm = nn.LayerNorm(
+                self.feature_count(), eps=1e-5, elementwise_affine=True
+            )
+        else:
+            self.readout_layernorm = None
 
     def feature_count(self) -> int:
         cfg = self.config
@@ -435,6 +448,12 @@ class CrossAxialThreeBranch(nn.Module):
         return readout_feature_count(
             3, cfg.n_temporal_bins, cfg.out_channels, pool_h, pool_w
         )
+
+    def _apply_readout(self, features: torch.Tensor) -> torch.Tensor:
+        """Map pooled features to logits; optional LayerNorm is V_B-only."""
+        if self.readout_layernorm is not None:
+            features = self.readout_layernorm(features)
+        return self.readout(features)
 
     def _plane_currents(self, frames: torch.Tensor) -> torch.Tensor:
         steps = [self.conv(frames[:, t]) for t in range(frames.size(1))]
@@ -499,7 +518,7 @@ class CrossAxialThreeBranch(nn.Module):
         mem_out = torch.stack(plane_mem, dim=1)
         branch_bins = torch.stack(plane_bins, dim=1)
         features = branch_bins.flatten(start_dim=1)
-        logits = self.readout(features)
+        logits = self._apply_readout(features)
         return ThreeBranchOutput(
             logits=logits,
             features=features,
@@ -583,7 +602,7 @@ class CrossAxialThreeBranch(nn.Module):
                 plane_active.append(active)
         branch_bins = torch.stack(plane_bins, dim=1)
         features = branch_bins.flatten(start_dim=1)
-        logits = self.readout(features)
+        logits = self._apply_readout(features)
         return ThreeBranchTrainOutput(
             logits=logits,
             features=features,

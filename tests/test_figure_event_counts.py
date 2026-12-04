@@ -6,12 +6,15 @@ import importlib.util
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from crossaxial_snn.encoder import EVENT_DTYPE, PLANE_XY
 
 
 def _curves():
     path = Path(__file__).resolve().parents[1] / "docs" / "figures" / "make_stage_a_figures.py"
+    if not path.is_file():
+        pytest.skip(f"figure helper absent: {path}")
     spec = importlib.util.spec_from_file_location("stage_a_figures", path)
     if spec is None or spec.loader is None:
         raise RuntimeError("figure script could not be loaded")

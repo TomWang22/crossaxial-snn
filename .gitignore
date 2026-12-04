@@ -85,3 +85,9 @@ data/raw/pamap2/readme_extracted.txt
 # Meeting-aid GIFs / local scratch under docs/meetings (*.gif already ignored globally)
 docs/meetings/*.gif
 docs/meetings/*.mp4
+
+# Local CS691 packaging / agent scratch (never commit)
+CS691_*/
+.mplconfig/
+.tmp_pypdf/
+docs/superpowers/
